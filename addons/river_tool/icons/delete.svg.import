@@ -2,15 +2,15 @@
 
 importer="texture"
 type="StreamTexture"
-path="res://.import/delete.svg-7c9bde573c6d2690bc0a101403c8d1c0.stex"
+path="res://.import/delete.svg-1667b98c92f5b98206b04f89cd34cd38.stex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://addons/river_tool/gui/icons/delete.svg"
-dest_files=[ "res://.import/delete.svg-7c9bde573c6d2690bc0a101403c8d1c0.stex" ]
+source_file="res://addons/river_tool/icons/delete.svg"
+dest_files=[ "res://.import/delete.svg-1667b98c92f5b98206b04f89cd34cd38.stex" ]
 
 [params]
 
