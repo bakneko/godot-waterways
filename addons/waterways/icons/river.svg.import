@@ -2,15 +2,15 @@
 
 importer="texture"
 type="StreamTexture"
-path="res://.import/icon.svg-b19388a36d89e64cf06cdff99aa97b6a.stex"
+path="res://.import/river.svg-233e9c2c3b3e593909a8b0720e3d3ed5.stex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://addons/waterways/icons/icon.svg"
-dest_files=[ "res://.import/icon.svg-b19388a36d89e64cf06cdff99aa97b6a.stex" ]
+source_file="res://addons/waterways/icons/river.svg"
+dest_files=[ "res://.import/river.svg-233e9c2c3b3e593909a8b0720e3d3ed5.stex" ]
 
 [params]
 
