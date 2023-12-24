@@ -7,7 +7,7 @@ namespace Waterways;
 [Tool]
 public partial class WaterwaysPlugin : EditorPlugin
 {
-    public const string PluginPath = "res://addons/waterways-net";
+    public const string PluginPath = "res://addons/waterways_net";
 
     private WaterSystemControls _waterSystemControls = ResourceLoader.Load<PackedScene>($"{PluginPath}/gui/water_system_controls.tscn").Instantiate<WaterSystemControls>();
     private RiverControls _riverControls = ResourceLoader.Load<PackedScene>($"{PluginPath}/gui/river_controls.tscn").Instantiate<RiverControls>();

@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cot00dv010gt2"
-path="res://.godot/imported/delete.svg-df9829db8a0bb5397233c0256dbc0dc0.ctex"
+path="res://.godot/imported/delete.svg-4749151b1b4627081df39509ec4d41c8.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://addons/waterways-net/icons/delete.svg"
-dest_files=["res://.godot/imported/delete.svg-df9829db8a0bb5397233c0256dbc0dc0.ctex"]
+source_file="res://addons/waterways_net/icons/delete.svg"
+dest_files=["res://.godot/imported/delete.svg-4749151b1b4627081df39509ec4d41c8.ctex"]
 
 [params]
 
