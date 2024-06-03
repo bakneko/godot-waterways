@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dnjok0de3mopo"
-path="res://.godot/imported/create.svg-0f6b1acc1f515f4042e0f41b1933afe2.ctex"
+uid="uid://dl2fd2kpkqfcs"
+path="res://.godot/imported/select.svg-91f8e3b50cc21c389bb87a57837ce224.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://addons/waterways_net/icons/create.svg"
-dest_files=["res://.godot/imported/create.svg-0f6b1acc1f515f4042e0f41b1933afe2.ctex"]
+source_file="res://addons/waterways_net/Icon/select.svg"
+dest_files=["res://.godot/imported/select.svg-91f8e3b50cc21c389bb87a57837ce224.ctex"]
 
 [params]
 

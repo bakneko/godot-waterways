@@ -2,30 +2,13 @@
 using Godot;
 using Godot.Collections;
 
-namespace Waterways.Util;
+namespace Waterways.Utils;
 
-public static class WaterHelperMethods
+public static class RiverGenerator
 {
-    public static void ResetAllColliders(Node node)
-    {
-        foreach (var n in node.GetChildren())
-        {
-            if (n.GetChildCount() > 0)
-            {
-                ResetAllColliders(n);
-            }
+    #region Inner Util
 
-            if (n is not CollisionShape3D { Disabled: false } shape)
-            {
-                continue;
-            }
-
-            shape.Disabled = true;
-            shape.Disabled = false;
-        }
-    }
-
-    public static int CalculateSide(int steps)
+    private static int CalculateSide(int steps)
     {
         var sideFloat = Mathf.Sqrt(steps);
 
@@ -36,6 +19,8 @@ public static class WaterHelperMethods
 
         return (int)sideFloat;
     }
+
+    #endregion
 
     public static List<float> GenerateRiverWidthValues(Curve3D curve, int steps, int stepLengthDivs, Array<float> widths)
     {
@@ -73,12 +58,12 @@ public static class WaterHelperMethods
         return riverWidthValues;
     }
 
-    public static Mesh GenerateRiverMesh(Curve3D curve, int steps, int stepLengthDivs, int stepWidthDivs, float smoothness, List<float> riverWidthValues)
+    public static Mesh GenerateRiverMesh(Curve3D curve, int steps, int stepLengthDivs, int stepWidthDivs, float smoothness, float riverWidth)
     {
-        var st = new SurfaceTool();
-        st.Begin(Mesh.PrimitiveType.Triangles);
+        var surface = new SurfaceTool();
+        surface.Begin(Mesh.PrimitiveType.Triangles);
         var curveLength = curve.GetBakedLength();
-        st.SetSmoothGroup(0);
+        surface.SetSmoothGroup(0);
 
         // Generating the verts
         for (var step = 0; step < (steps * stepLengthDivs) + 1; step++)
@@ -88,12 +73,12 @@ public static class WaterHelperMethods
             var forwardPos = curve.SampleBaked((step + smoothness) / (steps * stepLengthDivs) * curveLength);
             var forwardVector = forwardPos - backwardPos;
             var rightVector = forwardVector.Cross(Vector3.Up).Normalized();
-            var widthLerp = riverWidthValues[step];
+            var widthLerp = riverWidth;
 
             for (var wSub = 0; wSub < stepWidthDivs + 1; wSub++)
             {
-                st.SetUV(new Vector2(wSub / (float)stepWidthDivs, step / (float)stepLengthDivs));
-                st.AddVertex(position + (rightVector * widthLerp) - (2.0f * rightVector * widthLerp * wSub / stepWidthDivs));
+                surface.SetUV(new Vector2(wSub / (float)stepWidthDivs, step / (float)stepLengthDivs));
+                surface.AddVertex(position + (rightVector * widthLerp) - (2.0f * rightVector * widthLerp * wSub / stepWidthDivs));
             }
         }
 
@@ -102,25 +87,25 @@ public static class WaterHelperMethods
         {
             for (var wSub = 0; wSub < stepWidthDivs; wSub++)
             {
-                st.AddIndex((step * (stepWidthDivs + 1)) + wSub);
-                st.AddIndex((step * (stepWidthDivs + 1)) + wSub + 1);
-                st.AddIndex((step * (stepWidthDivs + 1)) + wSub + 2 + stepWidthDivs - 1);
+                surface.AddIndex((step * (stepWidthDivs + 1)) + wSub);
+                surface.AddIndex((step * (stepWidthDivs + 1)) + wSub + 1);
+                surface.AddIndex((step * (stepWidthDivs + 1)) + wSub + 2 + stepWidthDivs - 1);
 
-                st.AddIndex((step * (stepWidthDivs + 1)) + wSub + 1);
-                st.AddIndex((step * (stepWidthDivs + 1)) + wSub + 3 + stepWidthDivs - 1);
-                st.AddIndex((step * (stepWidthDivs + 1)) + wSub + 2 + stepWidthDivs - 1);
+                surface.AddIndex((step * (stepWidthDivs + 1)) + wSub + 1);
+                surface.AddIndex((step * (stepWidthDivs + 1)) + wSub + 3 + stepWidthDivs - 1);
+                surface.AddIndex((step * (stepWidthDivs + 1)) + wSub + 2 + stepWidthDivs - 1);
             }
         }
 
-        st.GenerateNormals();
-        st.GenerateTangents();
-        st.Deindex();
+        surface.GenerateNormals();
+        surface.GenerateTangents();
+        surface.Deindex();
 
-        var mesh = st.Commit();
-        var mesh2 = new ArrayMesh();
+        var mesh = surface.Commit();
+        var arrayMesh = new ArrayMesh();
 
-        var mdt = new MeshDataTool();
-        mdt.CreateFromSurface(mesh, 0);
+        var meshTool = new MeshDataTool();
+        meshTool.CreateFromSurface(mesh, 0);
 
         // Generate UV2
         // Decide on grid size
@@ -148,13 +133,13 @@ public static class WaterHelperMethods
                         {
                             var xCombOffset = xOffset + subXOffset;
                             var yCombOffset = yOffset + subYOffset;
-                            mdt.SetVertexUV2(index, new Vector2(xCombOffset, yCombOffset));
-                            mdt.SetVertexUV2(index + 1, new Vector2(xCombOffset + xGridSubLength, yCombOffset));
-                            mdt.SetVertexUV2(index + 2, new Vector2(xCombOffset, yCombOffset + yGridSubLength));
+                            meshTool.SetVertexUV2(index, new Vector2(xCombOffset, yCombOffset));
+                            meshTool.SetVertexUV2(index + 1, new Vector2(xCombOffset + xGridSubLength, yCombOffset));
+                            meshTool.SetVertexUV2(index + 2, new Vector2(xCombOffset, yCombOffset + yGridSubLength));
 
-                            mdt.SetVertexUV2(index + 3, new Vector2(xCombOffset + xGridSubLength, yCombOffset));
-                            mdt.SetVertexUV2(index + 4, new Vector2(xCombOffset + xGridSubLength, yCombOffset + yGridSubLength));
-                            mdt.SetVertexUV2(index + 5, new Vector2(xCombOffset, yCombOffset + yGridSubLength));
+                            meshTool.SetVertexUV2(index + 3, new Vector2(xCombOffset + xGridSubLength, yCombOffset));
+                            meshTool.SetVertexUV2(index + 4, new Vector2(xCombOffset + xGridSubLength, yCombOffset + yGridSubLength));
+                            meshTool.SetVertexUV2(index + 5, new Vector2(xCombOffset, yCombOffset + yGridSubLength));
                             index += 6;
                             subXOffset += gridSideLength / stepWidthDivs;
                         }
@@ -169,10 +154,10 @@ public static class WaterHelperMethods
             xOffset += gridSideLength;
         }
 
-        mdt.CommitToSurface(mesh2);
-        st.Clear();
-        st.CreateFrom(mesh2, 0);
-        st.Index();
-        return st.Commit();
+        meshTool.CommitToSurface(arrayMesh);
+        surface.Clear();
+        surface.CreateFrom(arrayMesh, 0);
+        surface.Index();
+        return surface.Commit();
     }
 }

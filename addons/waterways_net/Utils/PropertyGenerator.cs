@@ -1,7 +1,7 @@
 ﻿using Godot;
 using Godot.Collections;
 
-namespace Waterways.Util;
+namespace Waterways.Utils;
 
 public static class PropertyGenerator
 {

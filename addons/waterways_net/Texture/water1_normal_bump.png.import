@@ -2,25 +2,24 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://lx1nyoh45ge8"
-path.s3tc="res://.godot/imported/foam_noise.png-e1e565bae8f70cd4258ed6f0eb707a31.s3tc.ctex"
+uid="uid://b85tlq8wcklbo"
+path="res://.godot/imported/water1_normal_bump.png-9671d19bc9318aac32998e0e7f9ec76a.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
-source_file="res://addons/waterways_net/textures/foam_noise.png"
-dest_files=["res://.godot/imported/foam_noise.png-e1e565bae8f70cd4258ed6f0eb707a31.s3tc.ctex"]
+source_file="res://addons/waterways_net/Texture/water1_normal_bump.png"
+dest_files=["res://.godot/imported/water1_normal_bump.png-9671d19bc9318aac32998e0e7f9ec76a.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

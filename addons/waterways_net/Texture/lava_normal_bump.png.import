@@ -2,21 +2,20 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bhy00kugslxiw"
-path.s3tc="res://.godot/imported/lava_emission.png-1a9c53de0afafb4bf6819d3f039a373f.s3tc.ctex"
+uid="uid://dijkdah7mtice"
+path="res://.godot/imported/lava_normal_bump.png-d9c0351fdef4f10e65d2d923d7a9b9cd.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
-source_file="res://addons/waterways_net/textures/lava_emission.png"
-dest_files=["res://.godot/imported/lava_emission.png-1a9c53de0afafb4bf6819d3f039a373f.s3tc.ctex"]
+source_file="res://addons/waterways_net/Texture/lava_normal_bump.png"
+dest_files=["res://.godot/imported/lava_normal_bump.png-d9c0351fdef4f10e65d2d923d7a9b9cd.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1
