@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dijkdah7mtice"
-path="res://.godot/imported/lava_normal_bump.png-5b3a043d2e52aca8fa5bd1f84d9c8dc6.ctex"
+uid="uid://b85tlq8wcklbo"
+path="res://.godot/imported/water_normal_bump.png-7b8c37e319efed7dcaaf46366c9da4bf.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://addons/waterways_net/Textures/lava_normal_bump.png"
-dest_files=["res://.godot/imported/lava_normal_bump.png-5b3a043d2e52aca8fa5bd1f84d9c8dc6.ctex"]
+source_file="res://addons/waterways_net/Textures/water_normal_bump.png"
+dest_files=["res://.godot/imported/water_normal_bump.png-7b8c37e319efed7dcaaf46366c9da4bf.ctex"]
 
 [params]
 
