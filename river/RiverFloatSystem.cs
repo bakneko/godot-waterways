@@ -127,7 +127,11 @@ public partial class RiverFloatSystem : Node3D
     {
         if (GetParentOrNull<RiverManager>() == null)
         {
-            return [$"{nameof(RiverFloatSystem)} must be a child of {nameof(RiverManager)}."];
+            return [WaterwaysText.Format(
+                "{0} 必须是 {1} 的子节点。",
+                "{0} must be a child of {1}.",
+                nameof(RiverFloatSystem),
+                nameof(RiverManager))];
         }
 
         return [];

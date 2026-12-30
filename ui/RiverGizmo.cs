@@ -143,7 +143,7 @@ public partial class RiverGizmo : EditorNode3DGizmoPlugin
 
     public override string _GetHandleName(EditorNode3DGizmo gizmo, int index, bool secondary)
     {
-        return $"Handle {index}";
+        return WaterwaysText.Format("句柄 {0}", "Handle {0}", index);
     }
 
     public override Variant _GetHandleValue(EditorNode3DGizmo gizmo, int index, bool secondary)
@@ -269,7 +269,7 @@ public partial class RiverGizmo : EditorNode3DGizmoPlugin
         var pointCount = river.Curve.PointCount;
 
         var plugin = EditorPlugin.GetUndoRedo();
-        plugin.CreateAction("Change River Shape");
+        plugin.CreateAction(WaterwaysText.T("修改河道形状", "Change River Shape"));
         var pointIndex = HandlesHelper.GetCurveIndex(index, pointCount);
 
         if (HandlesHelper.IsCenterPoint(index, pointCount))

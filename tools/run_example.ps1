@@ -6,8 +6,9 @@ param(
     [switch]$KeepTemp
 )
 
-# 在外部临时目录创建宿主工程运行插件自带的 example/ 场景。
-# 插件仓库根不放 project.godot / .csproj：若放进任何工程 addons/ 下，Godot 编辑器会因检测到子目录 project.godot 而忽略整个插件目录。
+# Create a host project in an external temporary directory to run the plugin's bundled example/ scenes.
+# The plugin repository root intentionally has no project.godot / .csproj: if it were placed under any project's addons/,
+# the Godot editor would ignore the whole plugin directory because it detects a nested project.godot.
 
 $ErrorActionPreference = "Stop"
 $pluginRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
@@ -19,7 +20,7 @@ Write-Host "[run_example] Temp host   : $tempDir"
 
 New-Item -ItemType Directory -Path $destPlugin -Force | Out-Null
 
-# 纯 .NET 镜像复制插件文件（跳过 .git / .godot / bin / obj），避免 robocopy 参数与返回码差异。
+# Plain .NET file mirror copy (skips .git / .godot / bin / obj), avoiding robocopy argument and exit-code differences.
 $skipDirs = @(".git", ".godot", "bin", "obj")
 $files = Get-ChildItem -LiteralPath $pluginRoot -Recurse -File | Where-Object {
     $rel = $_.FullName.Substring($pluginRoot.Length).TrimStart("\", "/")
@@ -72,7 +73,8 @@ $csprojPath = Join-Path $tempDir "GodotWaterwaysExample.csproj"
 Set-Content -LiteralPath $csprojPath -Value $csproj -Encoding UTF8
 
 try {
-    # PowerShell 5.1 在 ErrorActionPreference=Stop 时会把外部程序 stderr 输出误判为异常，这里改为手动检查退出码。
+    # PowerShell 5.1 treats external program stderr output as an error when ErrorActionPreference=Stop;
+    # switch to manual exit-code checks here.
     $ErrorActionPreference = "Continue"
     $env:GODOT_SILENCE_ROOT_WARNING = "1"
 

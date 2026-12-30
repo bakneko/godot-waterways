@@ -1,6 +1,106 @@
 MIT License
 
+Copyright (c) 2026 bakneko
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-------------------------------------------------------------------------------
+Third-party attribution and licenses
+-------------------------------------------------------------------------------
+
+This project is a Godot 4.8 .NET fork of waterways-net, which itself is a
+Godot 4 C# port of the original Waterways addon by Kasper Arnklit Frandsen.
+The original license notices and full license texts are reproduced below.
+
+1. Waterways (original addon)
+   - Project: Waterways
+   - Author: Kasper Arnklit Frandsen
+   - Source: https://github.com/Arnklit/Waterways
+   - Use: original river curve editor, mesh generation design, river shader
+     (shaders/river.gdshader), noise textures (textures/*.png), and toolbar
+     icons (icons/*.svg) derived from this project.
+   - License: MIT License
+
+MIT License
+
 Copyright (c) 2021 Kasper Arnklit Frandsen
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+2. waterways-net
+   - Project: waterways-net
+   - Authors: Tshmofen / Timofey Ivanov and contributors
+   - Source: https://github.com/Tshmofen/waterways-net
+   - Use: Godot 4 C# port that this plugin is forked from; base code for the
+     river nodes, gizmos, shaders, and example floating objects.
+   - License: MIT License (inherited upstream notice)
+
+MIT License
+
+Copyright (c) 2021 Kasper Arnklit Frandsen
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+3. Terrain3D (optional integration reference only)
+   - Project: Terrain3D
+   - Author: Tokisan Games
+   - Source: https://github.com/TokisanGames/Terrain3D
+   - Use: optional terrain height query integration. This plugin does not
+     bundle, copy, or link Terrain3D; it accesses Terrain3D nodes dynamically
+     through ClassDB at runtime and works without Terrain3D installed.
+   - License: MIT License
+
+MIT License
+
+Copyright (c) 2023 Tokisan Games
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

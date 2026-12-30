@@ -58,6 +58,8 @@ public partial class RiverControl : HBoxContainer
 
     public override void _Ready()
     {
+        ApplyLocalizedText();
+
         ConstraintButton.ItemSelected += OnConstraintSelected;
         LocalModeButton.Toggled += OnLocalModeToggled;
         RiverMenuButton.GetPopup().IdPressed += OnMenuButtonPressed;
@@ -65,6 +67,47 @@ public partial class RiverControl : HBoxContainer
         SelectButton.Pressed += () => OnSelectModeChange(SelectButton, RiverEditMode.Select, true);
         RemoveButton.Pressed += () => OnSelectModeChange(RemoveButton, RiverEditMode.Remove, false);
         AddButton.Pressed += () => OnSelectModeChange(AddButton, RiverEditMode.Add, true);
+    }
+
+    private void ApplyLocalizedText()
+    {
+        RiverMenuButton.Text = WaterwaysText.T("河流", "River");
+        RiverMenuButton.TooltipText = WaterwaysText.T("河道操作", "River actions");
+
+        var menu = RiverMenuButton.GetPopup();
+        menu.SetItemText(menu.GetItemIndex((int) RiverMenuActionType.GenerateMeshSibling),
+            WaterwaysText.T("生成 MeshInstance3D 兄弟节点", "Generate MeshInstance3D Sibling"));
+        menu.SetItemText(menu.GetItemIndex((int) RiverMenuActionType.RecenterRiver),
+            WaterwaysText.T("重新居中河道（清空撤销历史）", "Re-center River (Clears Undo)"));
+        menu.SetItemText(menu.GetItemIndex((int) RiverMenuActionType.FitToTerrain3D),
+            WaterwaysText.T("贴合曲线到 Terrain3D", "Fit Curve to Terrain3D"));
+
+        ConstraintButton.SetItemText((int) ConstraintType.None - 1,
+            WaterwaysText.T("无约束", "No Constraints"));
+        ConstraintButton.SetItemText((int) ConstraintType.Colliders - 1,
+            WaterwaysText.T("吸附到碰撞体", "Snap to Colliders"));
+        ConstraintButton.SetItemText((int) ConstraintType.AxisX - 1,
+            WaterwaysText.T("X 轴", "Axis X"));
+        ConstraintButton.SetItemText((int) ConstraintType.AxisY - 1,
+            WaterwaysText.T("Y 轴", "Axis Y"));
+        ConstraintButton.SetItemText((int) ConstraintType.AxisZ - 1,
+            WaterwaysText.T("Z 轴", "Axis Z"));
+        ConstraintButton.SetItemText((int) ConstraintType.PlaneYz - 1,
+            WaterwaysText.T("YZ 平面", "Plane YZ"));
+        ConstraintButton.SetItemText((int) ConstraintType.PlaneXz - 1,
+            WaterwaysText.T("XZ 平面", "Plane XZ"));
+        ConstraintButton.SetItemText((int) ConstraintType.PlaneXy - 1,
+            WaterwaysText.T("XY 平面", "Plane XY"));
+        ConstraintButton.TooltipText = WaterwaysText.T("曲线点约束", "Point constraint");
+
+        LocalModeButton.Text = WaterwaysText.T("局部模式", "Local Mode");
+        LocalModeButton.TooltipText = WaterwaysText.T(
+            "按 T 切换：约束沿河道节点局部坐标轴生效",
+            "Toggle with T: constraints use the river node's local axes");
+
+        SelectButton.TooltipText = WaterwaysText.T("选择/拖动控制点", "Select and drag points");
+        AddButton.TooltipText = WaterwaysText.T("添加控制点", "Add points");
+        RemoveButton.TooltipText = WaterwaysText.T("移除控制点", "Remove points");
     }
 
     public bool SpatialGuiInput(InputEvent @event)

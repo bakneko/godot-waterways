@@ -42,8 +42,9 @@ public partial class RiverManager
         var terrain = ResolveTerrain3D();
         if (terrain == null)
         {
-            GD.PushWarning(
-                "RiverManager: Terrain3D not found. Install Terrain3D or set Terrain3DPath before calling SnapCurveToTerrain3D().");
+            GD.PushWarning(WaterwaysText.T(
+                "RiverManager：未找到 Terrain3D。请安装 Terrain3D 或设置 Terrain3DPath 后再调用 SnapCurveToTerrain3D()。",
+                "RiverManager: Terrain3D not found. Install Terrain3D or set Terrain3DPath before calling SnapCurveToTerrain3D()."));
             return 0;
         }
 
@@ -77,8 +78,10 @@ public partial class RiverManager
 
         if (skipped > 0)
         {
-            GD.PushWarning(
-                $"RiverManager: SnapCurveToTerrain3D skipped {skipped} point(s) outside loaded Terrain3D regions or on holes.");
+            GD.PushWarning(WaterwaysText.Format(
+                "RiverManager：SnapCurveToTerrain3D 跳过了 {0} 个位于未加载 Terrain3D 区域或空洞上的点。",
+                "RiverManager: SnapCurveToTerrain3D skipped {0} point(s) outside loaded Terrain3D regions or on holes.",
+                skipped));
         }
 
         return changed;
