@@ -72,6 +72,8 @@ Vector3 flow = floatSystem.GetWaterFlowDirection(worldPosition); // 归一化全
 | `RiverFloatSystem` | `FlowBakeInterval` | `0.25` | 流向最近点查询的烘焙间隔，越小越精确 |
 | `RiverFloatSystem` | `FloatLayer` | `256` | 水面碰撞体使用的物理层 |
 
+`GetWaterFlowDirection` 只按最近的中心线返回近似流向，不检查水面碰撞；运行时修改 `FlowBakeInterval` 需等待下一次网格刷新。闭合接缝、重复点与非均匀缩放等限制见 [docs/usage.zh.md](docs/usage.zh.md#水流查询)。
+
 材质由 `RiverManager.ShaderSettings` 管理，`MatShaderType` 可选 `Water`（内置）、`None` 或 `Custom`；着色器参数按 `albedo_`、`emission_`、`transparency_`、`normal_`、`flow_`、`foam_`、`custom_` 前缀自动分组。
 
 ## 运行示例

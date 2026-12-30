@@ -91,6 +91,12 @@ Vector3 flow = floatSystem.GetWaterFlowDirection(worldPosition); // 归一化后
 | `FlowBakeInterval` | `0.25` | 流向最近点查询的烘焙间隔，越小越精确 |
 | `FloatLayer` | `256` | 水面碰撞体使用的 3D 物理层 |
 
+`GetWaterFlowDirection` 返回距离查询点最近的中心线近似切线方向（全局空间归一化向量）：
+
+- 该查询不检查查询点是否位于河面碰撞体内，岸外或未命中水面的位置仍可能返回方向；需要判断是否在水中时请结合 `GetWaterHeight` 或物理查询。
+- 最近点、长度与切线采样统一使用 `FlowBakeInterval` 烘焙出的同一条曲线；运行时修改 `FlowBakeInterval` 后，需等待下一次河道网格刷新（`MeshUpdated`）才生效。
+- 当前假设河道是长度非零的开放曲线，且没有连续重复控制点；闭合环请在接缝处留出小缺口，非均匀缩放下方向为近似值。
+
 `example/river_example.tscn` 演示了漂浮方块随水流漂动与高度查询；按空格或回车（`ui_select`）会在上游生成新的漂浮方块。
 
 ### Terrain3D 对接

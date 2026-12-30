@@ -85,16 +85,16 @@ public partial class RiverFloatSystem : Node3D
 
     private Vector3 GetGlobalFlowDirection(Vector3 localPosition)
     {
-        var curve = _riverManager.Curve;
+        // Keep nearest-point lookup, length and tangent sampling on the same baked
+        // curve: baked lengths differ between bake intervals and cannot be mixed.
+        var curve = _bakedCurve;
         var curveLength = curve.GetBakedLength();
         if (curveLength <= Mathf.Epsilon)
         {
             return Vector3.Zero;
         }
 
-        // Sample the curve tangent around the closest point instead of using the
-        // chord direction of one coarsely baked segment, which is inaccurate at bends.
-        var offset = _bakedCurve.GetClosestOffset(localPosition);
+        var offset = Mathf.Clamp(curve.GetClosestOffset(localPosition), 0.0f, curveLength);
         var sampleDistance = Mathf.Min(FlowTangentSampleDistance, curveLength * 0.5f);
         var startOffset = Mathf.Max(0.0f, offset - sampleDistance);
         var endOffset = Mathf.Min(curveLength, offset + sampleDistance);
@@ -105,7 +105,8 @@ public partial class RiverFloatSystem : Node3D
 
         var startPoint = _riverManager.ToGlobal(curve.SampleBaked(startOffset));
         var endPoint = _riverManager.ToGlobal(curve.SampleBaked(endOffset));
-        return (endPoint - startPoint).Normalized();
+        var direction = endPoint - startPoint;
+        return direction.LengthSquared() > Mathf.Epsilon ? direction.Normalized() : Vector3.Zero;
     }
 
     #endregion
@@ -157,7 +158,16 @@ public partial class RiverFloatSystem : Node3D
         return DefaultHeight;
     }
 
-    /// <summary> Returns direction (in global transform) to the next river point from the given global position. </summary>
+    /// <summary>
+    /// Returns the normalized approximate flow direction (in global space) along the
+    /// river centerline nearest to <paramref name="globalPosition"/>.
+    /// Only the centerline is queried; the position is not tested against the water
+    /// collider, so points outside the river may still return a direction. Changing
+    /// <c>FlowBakeInterval</c> at runtime takes effect after the next mesh refresh
+    /// (<c>MeshUpdated</c>). Assumes an open curve with non-zero length and without
+    /// duplicate consecutive points; closed-loop seams and non-uniform scaling are
+    /// not specially handled.
+    /// </summary>
     public Vector3 GetWaterFlowDirection(Vector3 globalPosition)
     {
         // no river or not enough info for interpolation
