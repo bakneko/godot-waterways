@@ -69,7 +69,7 @@ Vector3 flow = floatSystem.GetWaterFlowDirection(worldPosition); // normalized g
 | `RiverManager` | `Terrain3DSurfaceOffset` | `0.05` | Extra height when snapping to Terrain3D |
 | `RiverFloatSystem` | `MaxDepth` | `25` | Maximum depth probed downward for water |
 | `RiverFloatSystem` | `DefaultHeight` | `0` | Value returned when no water is hit |
-| `RiverFloatSystem` | `FlowBakeInterval` | `5` | Bake interval of the flow sampling curve |
+| `RiverFloatSystem` | `FlowBakeInterval` | `0.25` | Bake interval for nearest-point flow lookups; smaller is more accurate |
 | `RiverFloatSystem` | `FloatLayer` | `256` | Physics layer used by the water collider |
 
 Materials are managed by `RiverManager.ShaderSettings`: `MatShaderType` can be `Water` (built-in), `None`, or `Custom`, and shader parameters are grouped automatically by the `albedo_`, `emission_`, `transparency_`, `normal_`, `flow_`, `foam_`, and `custom_` prefixes.

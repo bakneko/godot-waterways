@@ -88,7 +88,7 @@ Vector3 flow = floatSystem.GetWaterFlowDirection(worldPosition); // 归一化后
 |---|---|---|
 | `MaxDepth` | `25` | 向下探测水面的最大深度 |
 | `DefaultHeight` | `0` | 未命中水面时的返回值 |
-| `FlowBakeInterval` | `5` | 流向采样曲线的烘焙间隔 |
+| `FlowBakeInterval` | `0.25` | 流向最近点查询的烘焙间隔，越小越精确 |
 | `FloatLayer` | `256` | 水面碰撞体使用的 3D 物理层 |
 
 `example/river_example.tscn` 演示了漂浮方块随水流漂动与高度查询；按空格或回车（`ui_select`）会在上游生成新的漂浮方块。

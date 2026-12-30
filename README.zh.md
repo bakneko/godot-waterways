@@ -69,7 +69,7 @@ Vector3 flow = floatSystem.GetWaterFlowDirection(worldPosition); // 归一化全
 | `RiverManager` | `Terrain3DSurfaceOffset` | `0.05` | 贴合 Terrain3D 表面时附加的高度 |
 | `RiverFloatSystem` | `MaxDepth` | `25` | 向下探测水面的最大深度 |
 | `RiverFloatSystem` | `DefaultHeight` | `0` | 未命中水面时的返回值 |
-| `RiverFloatSystem` | `FlowBakeInterval` | `5` | 流向采样曲线的烘焙间隔 |
+| `RiverFloatSystem` | `FlowBakeInterval` | `0.25` | 流向最近点查询的烘焙间隔，越小越精确 |
 | `RiverFloatSystem` | `FloatLayer` | `256` | 水面碰撞体使用的物理层 |
 
 材质由 `RiverManager.ShaderSettings` 管理，`MatShaderType` 可选 `Water`（内置）、`None` 或 `Custom`；着色器参数按 `albedo_`、`emission_`、`transparency_`、`normal_`、`flow_`、`foam_`、`custom_` 前缀自动分组。

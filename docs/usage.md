@@ -88,7 +88,7 @@ Vector3 flow = floatSystem.GetWaterFlowDirection(worldPosition); // normalized g
 |---|---|---|
 | `MaxDepth` | `25` | Maximum depth probed downward for the water surface |
 | `DefaultHeight` | `0` | Value returned when no water surface is hit |
-| `FlowBakeInterval` | `5` | Bake interval of the flow sampling curve |
+| `FlowBakeInterval` | `0.25` | Bake interval for nearest-point flow lookups; smaller is more accurate |
 | `FloatLayer` | `256` | 3D physics layer used by the water surface collider |
 
 `example/river_example.tscn` demonstrates floating cubes drifting with the flow and water height queries; press Space or Enter (`ui_select`) to spawn a new cube upstream.

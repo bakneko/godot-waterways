@@ -1,5 +1,4 @@
 using Godot;
-using System.Collections.Generic;
 
 namespace Bakneko.Waterways;
 
@@ -15,10 +14,11 @@ public partial class RiverFloatSystem : Node3D
     private RiverManager _riverManager;
     private StaticBody3D _riverBody;
     private RayCast3D _rayCast;
+    private const float FlowTangentSampleDistance = 0.05f;
 
     [Export] public float MaxDepth { get; set; } = 25;
     [Export] public float DefaultHeight { get; set; } = 0;
-    [Export] public float FlowBakeInterval { get; set; } = 5f;
+    [Export(PropertyHint.Range, "0.05,5.0,0.05")] public float FlowBakeInterval { get; set; } = 0.25f;
     [Export(PropertyHint.Layers3DPhysics)] public uint FloatLayer { get; set; } = 256;
 
     #region Util
@@ -50,7 +50,7 @@ public partial class RiverFloatSystem : Node3D
     private Curve3D GenerateCurve()
     {
         var curve = (Curve3D) _riverManager.Curve.Duplicate();
-        curve.BakeInterval = FlowBakeInterval;
+        curve.BakeInterval = Mathf.Max(0.01f, FlowBakeInterval);
         return curve;
     }
 
@@ -83,42 +83,29 @@ public partial class RiverFloatSystem : Node3D
         _bakedCurve = GenerateCurve();
     }
 
-    private static Vector3 GetGlobalFlowDirection(Node3D relativeNode, IReadOnlyList<Vector3> bakedPoints, int startIndex, int endIndex)
+    private Vector3 GetGlobalFlowDirection(Vector3 localPosition)
     {
-        var startPoint = relativeNode.ToGlobal(bakedPoints[startIndex]);
-        var endPoint = relativeNode.ToGlobal(bakedPoints[endIndex]);
-        var direction = endPoint - startPoint;
-        return direction.Normalized();
-    }
-
-    // .NET adaptation of these changes: https://github.com/godotengine/godot/pull/70977/commits/1319db2c9de7987821fbcdebda95e5bcc8ae4ae5
-    // TODO: Replace with actual C++ function once it is merged in Godot; or provide more optimized version later
-    private static int GetClosestPointIndex(IReadOnlyList<Vector3> bakedPoints, Vector3 localPoint)
-    {
-        // brute force
-        var nearestIndex = 0;
-        var nearestDistance = -1.0f;
-
-        for (var i = 0; i < bakedPoints.Count - 1; i++)
+        var curve = _riverManager.Curve;
+        var curveLength = curve.GetBakedLength();
+        if (curveLength <= Mathf.Epsilon)
         {
-            var interval = (bakedPoints[i + 1] - bakedPoints[i]).Length();
-            var origin = bakedPoints[i];
-            var direction = (bakedPoints[i + 1] - origin) / interval;
-
-            var dot = Mathf.Clamp((localPoint - origin).Dot(direction), 0, interval);
-            var projection = origin + (direction * dot);
-            var dist = projection.DistanceSquaredTo(localPoint);
-
-            if (nearestDistance >= 0.0 && dist >= nearestDistance)
-            {
-                continue;
-            }
-
-            nearestIndex = i;
-            nearestDistance = dist;
+            return Vector3.Zero;
         }
 
-        return nearestIndex;
+        // Sample the curve tangent around the closest point instead of using the
+        // chord direction of one coarsely baked segment, which is inaccurate at bends.
+        var offset = _bakedCurve.GetClosestOffset(localPosition);
+        var sampleDistance = Mathf.Min(FlowTangentSampleDistance, curveLength * 0.5f);
+        var startOffset = Mathf.Max(0.0f, offset - sampleDistance);
+        var endOffset = Mathf.Min(curveLength, offset + sampleDistance);
+        if (Mathf.IsEqualApprox(startOffset, endOffset))
+        {
+            return Vector3.Zero;
+        }
+
+        var startPoint = _riverManager.ToGlobal(curve.SampleBaked(startOffset));
+        var endPoint = _riverManager.ToGlobal(curve.SampleBaked(endOffset));
+        return (endPoint - startPoint).Normalized();
     }
 
     #endregion
@@ -174,16 +161,11 @@ public partial class RiverFloatSystem : Node3D
     public Vector3 GetWaterFlowDirection(Vector3 globalPosition)
     {
         // no river or not enough info for interpolation
-        if (_riverManager == null || _riverManager.Curve.PointCount < 2)
+        if (_riverManager == null || _riverManager.Curve.PointCount < 2 || _bakedCurve == null)
         {
             return Vector3.Zero;
         }
 
-        var bakedPoints = _bakedCurve.GetBakedPoints();
-        var closestIndex = GetClosestPointIndex(bakedPoints, _riverManager.ToLocal(globalPosition));
-
-        return (closestIndex + 1 < bakedPoints.Length)
-            ? GetGlobalFlowDirection(_riverManager, bakedPoints, closestIndex, closestIndex + 1)
-            : GetGlobalFlowDirection(_riverManager, bakedPoints, closestIndex - 1, closestIndex);
+        return GetGlobalFlowDirection(_riverManager.ToLocal(globalPosition));
     }
 }
