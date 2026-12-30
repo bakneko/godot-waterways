@@ -216,9 +216,18 @@ public abstract partial class BaseMeshGenerator : Node3D
 
         if (Curve.GetMeta(CreationStamp, 0ul).AsUInt64() != GetInstanceId())
         {
-            MakeShaderMaterialUnique();
+            // A duplicated node can share its generated Mesh resource with the source;
+            // duplicate it before assigning a unique material.
+            if (!generateMesh && _meshInstance.Mesh != null)
+            {
+                _meshInstance.Mesh = (Mesh)_meshInstance.Mesh.Duplicate();
+            }
+
             Curve = Curve.Duplicate() as Curve3D;
+            // Subclasses copy their own resources (e.g. RiverShaderSettings) first,
+            // then the material is made unique on the duplicated resources.
             HandleMeshDuplication();
+            MakeShaderMaterialUnique();
         }
     }
 
