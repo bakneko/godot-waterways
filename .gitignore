@@ -1,8 +1,8 @@
-# Godot 4+ 缓存（注意：*.import 与 *.uid 必须随源码提交，不要忽略）
+# Godot 4+ caches (note: *.import and *.uid must stay committed, do not ignore)
 .godot/
 /android/
 
-# C# / .NET 构建产物
+# C# / .NET build output
 bin/
 obj/
 *.user

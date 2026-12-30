@@ -77,3 +77,4 @@ popup/item_7/id = 7
 [node name="LocalMode" type="CheckBox" parent="."]
 layout_mode = 2
 text = "Local Mode"
+tooltip_text = "Toggle with T: constraints use the river node's local axes"

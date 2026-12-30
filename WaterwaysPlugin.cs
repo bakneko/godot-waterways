@@ -8,8 +8,8 @@ namespace Bakneko.Waterways;
 [Tool]
 public partial class WaterwaysPlugin : EditorPlugin
 {
-    private const string AddPointMessage = "Add River Manager Point";
-    private const string RemovePointMessage = "Remove River Manager Point";
+    private static string AddPointMessage => WaterwaysText.T("添加河道管理点", "Add River Manager Point");
+    private static string RemovePointMessage => WaterwaysText.T("移除河道管理点", "Remove River Manager Point");
 
     public const string RiverControlNodePath = "ui/river_control.tscn";
 
@@ -53,7 +53,9 @@ public partial class WaterwaysPlugin : EditorPlugin
                 }
                 else
                 {
-                    GD.PushWarning("Cannot create MeshInstance3D sibling when River is root.");
+                    GD.PushWarning(WaterwaysText.T(
+                        "河道节点为场景根节点时无法创建 MeshInstance3D 兄弟节点。",
+                        "Cannot create MeshInstance3D sibling when River is root."));
                 }
 
                 break;
@@ -63,7 +65,9 @@ public partial class WaterwaysPlugin : EditorPlugin
                 var undoRedo = GetUndoRedo();
                 var riverId = undoRedo.GetObjectHistoryId(RiverManager);
                 undoRedo.GetHistoryUndoRedo(riverId).ClearHistory();
-                GD.PushWarning("RiverManager UndoRedo history was cleared.");
+                GD.PushWarning(WaterwaysText.T(
+                    "RiverManager 的撤销/重做历史已清空。",
+                    "RiverManager UndoRedo history was cleared."));
                 break;
 
             case RiverMenuActionType.FitToTerrain3D:
@@ -87,7 +91,7 @@ public partial class WaterwaysPlugin : EditorPlugin
         }
 
         var undoRedo = GetUndoRedo();
-        undoRedo.CreateAction("Fit River to Terrain3D");
+        undoRedo.CreateAction(WaterwaysText.T("贴合河道曲线到 Terrain3D", "Fit River to Terrain3D"));
         undoRedo.AddDoMethod(RiverManager, "SnapCurveToTerrain3D");
         for (var i = 0; i < oldPositions.Count; i++)
         {

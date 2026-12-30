@@ -40,7 +40,7 @@ public partial class RiverManager : BaseMeshGenerator
         }
         set
         {
-            if (ShaderSettings != null) 
+            if (ShaderSettings != null)
             {
                 ShaderSettings.Material = value;
             }
@@ -53,7 +53,8 @@ public partial class RiverManager : BaseMeshGenerator
     {
         var material = CurrentShaderMaterial;
         ShaderSettings = ShaderSettings.Duplicate() as RiverShaderSettings;
-        // ShaderSettings.Duplicate() 会经默认构造器重建 Material；保留外面的原始自定义材质。
+        // ShaderSettings.Duplicate() rebuilds Material through its default constructor;
+        // keep the original custom material that was assigned from outside.
         _shaderSettings.Material = material;
     }
 
