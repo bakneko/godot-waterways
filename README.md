@@ -1,5 +1,7 @@
 # Godot Waterways
 
+<p align="center"><img src="icons/logo.svg" width="96" height="96" alt="Godot Waterways"></p>
+
 一个**完全自包含、与具体游戏工程解耦**的 Godot 4.8 mono（C#）河道插件：用贝塞尔曲线生成带流向的河面网格，提供水面高度与流向查询，并可选对接 Terrain3D。
 
 插件仓库根目录即插件目录（含 `plugin.cfg`），不包含 `project.godot` 或 `.csproj`，可直接作为 Git Submodule 挂进任意 Godot 4.8 .NET 工程。
