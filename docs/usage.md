@@ -88,8 +88,14 @@ Vector3 flow = floatSystem.GetWaterFlowDirection(worldPosition); // normalized g
 |---|---|---|
 | `MaxDepth` | `25` | Maximum depth probed downward for the water surface |
 | `DefaultHeight` | `0` | Value returned when no water surface is hit |
-| `FlowBakeInterval` | `5` | Bake interval of the flow sampling curve |
+| `FlowBakeInterval` | `0.25` | Bake interval for nearest-point flow lookups; smaller is more accurate |
 | `FloatLayer` | `256` | 3D physics layer used by the water surface collider |
+
+`GetWaterFlowDirection` returns the normalized approximate tangent direction (in global space) at the centerline point nearest to the query:
+
+- The query does not test whether the position is inside the water collider, so points off the river can still return a direction. Combine it with `GetWaterHeight` or a physics query when an in-water check is required.
+- Nearest-point lookup, curve length and tangent sampling all use the same curve baked with `FlowBakeInterval`. Changing `FlowBakeInterval` at runtime takes effect after the next river mesh refresh (`MeshUpdated`).
+- The current implementation assumes an open curve with non-zero length and no consecutive duplicate points. Leave a small gap at the seam for closed loops; non-uniform scaling yields an approximate direction.
 
 `example/river_example.tscn` demonstrates floating cubes drifting with the flow and water height queries; press Space or Enter (`ui_select`) to spawn a new cube upstream.
 
