@@ -67,11 +67,11 @@ HandleMeshDuplication();          // 之后才复制 RiverShaderSettings</code><
     <section>
       <h2>修复</h2>
       <ul>
-        <li>发现已有生成网格时，先复制共享的 <code>Mesh</code> 资源，避免之后 <code>SurfaceSetMaterial</code> 影响原网格。</li>
-        <li>调整复制顺序：先 <code>HandleMeshDuplication()</code> 让子类复制自己的设置资源（<code>RiverShaderSettings</code>），再调用 <code>MakeShaderMaterialUnique()</code> 创建独立材质。</li>
+        <li>当节点已有生成网格（<code>generateMesh == false</code>）时，先复制共享的 <code>Mesh</code> 资源，避免之后 <code>SurfaceSetMaterial</code> 影响原网格。</li>
+        <li>调整复制顺序：先 <code>HandleMeshDuplication()</code> 让子类复制自己的设置资源（<code>RiverShaderSettings</code>），再调用 <code>MakeShaderMaterialUnique()</code> 在新资源上创建独立材质。</li>
         <li>保留已有行为：从外部赋给 <code>ShaderSettings.Material</code> 的自定义材质在复制后仍被保留，并且同样被复制为独立资源。</li>
       </ul>
-      <div class="callout">核心改动位于 <code>river/BaseMeshGenerator.cs</code>；新增 <code>MaterialIsolationCheck</code> 覆盖默认水材质与自定义着色器材质两条路径。</div>
+      <div class="callout">资源边界：<code>Mesh</code>、<code>RiverShaderSettings</code> 与 <code>ShaderMaterial</code> 分别复制；<code>Shader</code> 与纹理资源仍共享。另需注意 <code>CreationStamp</code> 全仓只读，条件在普通初始化时同样成立，因此该复制/唯一化路径并非只在节点复制时执行。</div>
     </section>
     <section>
       <h2>前后对比</h2>
@@ -94,21 +94,23 @@ HandleMeshDuplication();          // 之后才复制 RiverShaderSettings</code><
 godot --headless --path . res://addons/godot-waterways/example/material_isolation_check.tscn
 godot --headless --path . res://addons/godot-waterways/example/smoke_test.tscn</code></pre>
       <table>
-        <thead><tr><th>检查</th><th>修复前</th><th>修复后</th></tr></thead>
+        <thead><tr><th>检查</th><th>修复前（baseline main）</th><th>修复后</th></tr></thead>
         <tbody>
           <tr><td><code>dotnet build</code></td><td>0 warning / 0 error</td><td><span class="ok">0 warning / 0 error</span></td></tr>
-          <tr><td><code>material_isolation_check.tscn</code></td><td><span class="bad">FAIL：独立材质；编辑副本不影响原河道（2 项失败）</span></td><td><span class="ok">PASS：8/8，WATERWAYS_MATERIAL_ISOLATION_PASS</span></td></tr>
+          <tr><td><code>material_isolation_check.tscn</code></td><td><span class="bad">FAIL：7 项失败（含立即引用检查、材质隔离与自定义材质隔离）</span></td><td><span class="ok">PASS：18/18，WATERWAYS_MATERIAL_ISOLATION_PASS</span></td></tr>
           <tr><td><code>smoke_test.tscn</code></td><td>PASS</td><td><span class="ok">PASS：WATERWAYS_SMOKE_PASS</span></td></tr>
         </tbody>
       </table>
+      <p>回归测试会在副本 <code>AddChild()</code> 后立即断言原节点的 <code>Mesh</code>、表面 <code>Material</code> 与 <code>ShaderSettings.Material</code> 引用未被替换；并在自定义材质场景同时检查原节点设置/实际表面材质、副本初始参数以及修改副本后的双向隔离。</p>
     </section>
     <section>
-      <h2>改动文件</h2>
+      <h2>改动文件与范围</h2>
       <ul>
-        <li><code>river/BaseMeshGenerator.cs</code>：复制网格与调整材质唯一化顺序。</li>
-        <li><code>example/MaterialIsolationCheck.cs</code> / <code>example/material_isolation_check.tscn</code>：无头回归检查，覆盖默认材质与自定义材质。</li>
-        <li><code>docs/pr/river-material-isolation/*</code>：真实渲染截图与本页。</li>
+        <li><code>river/BaseMeshGenerator.cs</code>：复制共享网格并调整材质唯一化顺序。</li>
+        <li><code>example/MaterialIsolationCheck.cs</code> / <code>example/material_isolation_check.tscn</code>：18 项无头回归检查。</li>
+        <li><code>docs/pr/.gdignore</code> 与 <code>docs/pr/river-material-isolation/*</code>：忽略导入的展示截图与本页。</li>
       </ul>
+      <p>未在本次验证中覆盖：Godot 编辑器 <code>Ctrl+D</code> 交互路径，以及场景保存/重新加载流程。</p>
     </section>
   </div>
 </body>
