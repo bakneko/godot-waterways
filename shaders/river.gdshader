@@ -34,6 +34,7 @@ uniform float transparency_depth_curve = 0.25;
 uniform float transparency_refraction : hint_range(-1.0, 1.0) = 0.05;
 
 // Flow
+uniform bool flow_calm_creek = false;
 uniform float flow_speed : hint_range(0.0, 10.0) = 1.0;
 uniform float flow_base : hint_range(0.0, 8.0) = 0.0;
 uniform float flow_steepness : hint_range(0.0, 8.0) = 2.0;
@@ -147,12 +148,13 @@ void fragment() {
 	
 	vec2 jump1 = vec2(0.24, 0.2083333);
 	vec2 jump2 = vec2(0.20, 0.25);
-	vec2 jump3 = vec2(0.22, 0.27);
-	float time = TIME * flow_speed + flow_foam_noise.a;
-	vec3 flow_uvA = FlowUVW(UV, flow, jump1, uv_scale, time, false);
-	vec3 flow_uvB = FlowUVW(UV, flow, jump1, uv_scale, time, true);
-	vec3 flowx2_uvA = FlowUVW(UV, flow, jump2, uv_scale * 2.0, time, false);
-	vec3 flowx2_uvB = FlowUVW(UV, flow, jump2, uv_scale * 2.0, time, true);
+	// A reversible preset: retain the host's flow map, UV scale and speed controls.
+	vec3 tiling = uv_scale * (flow_calm_creek ? 0.55 : 1.0);
+	float time = TIME * flow_speed * (flow_calm_creek ? 0.55 : 1.0) + flow_foam_noise.a;
+	vec3 flow_uvA = FlowUVW(UV, flow, jump1, tiling, time, false);
+	vec3 flow_uvB = FlowUVW(UV, flow, jump1, tiling, time, true);
+	vec3 flowx2_uvA = FlowUVW(UV, flow, jump2, tiling * 2.0, time, false);
+	vec3 flowx2_uvB = FlowUVW(UV, flow, jump2, tiling * 2.0, time, true);
 	
 	// Level 1 Water
 	vec3 water_a = texture(normal_bump_texture, flow_uvA.xy).rgb;
@@ -162,25 +164,40 @@ void fragment() {
 	vec2 water_norFBM = water.rg;
 	float water_foamFBM = water.b;
 
-	// Level 2 Water, only add in if closer than lod 0 distance
-	if (VERTEX.z < i_lod0_distance) {
-		vec3 waterx2_a = texture(normal_bump_texture, flowx2_uvA.xy).rgb;
-		vec3 waterx2_b = texture(normal_bump_texture, flowx2_uvB.xy, 0.0).rgb;
+	// LOD distance is positive view-axis depth in metres, for both camera projections.
+	float depth = max(-VERTEX.z, 0.0);
+	float cutoff = max(i_lod0_distance, 0.001);
+	float detail_fade = 1.0 - smoothstep(0.7 * cutoff, cutoff, depth);
+	float turbulence = clamp(max(foam_mask, steepness_map), 0.0, 1.0);
+	float detail_weight = flow_calm_creek ? mix(0.12, 0.35, turbulence) : 0.35;
+	// Derivatives must be evaluated before the non-uniform distance branch.
+	vec2 dx_a = dFdx(flowx2_uvA.xy);
+	vec2 dy_a = dFdy(flowx2_uvA.xy);
+	vec2 dx_b = dFdx(flowx2_uvB.xy);
+	vec2 dy_b = dFdy(flowx2_uvB.xy);
+	if (depth < cutoff) {
+		vec3 waterx2_a = textureGrad(normal_bump_texture, flowx2_uvA.xy, dx_a, dy_a).rgb;
+		vec3 waterx2_b = textureGrad(normal_bump_texture, flowx2_uvB.xy, dx_b, dy_b).rgb;
 		vec3 waterx2 = waterx2_a * flowx2_uvA.z + waterx2_b * flowx2_uvB.z;
 
-		water_norFBM *= 0.65;
-		water_norFBM += waterx2.rg * 0.35;
-		water_foamFBM *= waterx2.b * 2.0;
+		water_norFBM = mix(water.rg, waterx2.rg, detail_weight * detail_fade);
+		water_foamFBM *= mix(1.0, waterx2.b * 2.0, detail_fade);
 	}
 	
 	float foam_randomness = texture(i_texture_foam_noise, UV * uv_scale.xy).r;
 	
 	foam_mask += steepness_map * foam_steepness * foam_randomness;
 	foam_mask = clamp(foam_mask, 0.0, 1.0);
-	water_foamFBM = clamp((water_foamFBM * foam_amount) - (0.5 / foam_amount), 0.0, 1.0);
-	float foam_smooth = clamp(water_foamFBM * foam_mask, 0.0, 1.0);
-	float foam_sharp = clamp(water_foamFBM - (1.0 - foam_mask), 0.0, 1.0);
-	float combined_foam = mix(foam_sharp, foam_smooth, foam_smoothness);
+	float combined_foam = 0.0;
+	if (foam_amount > 0.0) {
+		if (flow_calm_creek) {
+			foam_mask *= smoothstep(0.0, 0.75, turbulence);
+		}
+		water_foamFBM = clamp((water_foamFBM * foam_amount) - (0.5 / foam_amount), 0.0, 1.0);
+		float foam_smooth = clamp(water_foamFBM * foam_mask, 0.0, 1.0);
+		float foam_sharp = clamp(water_foamFBM - (1.0 - foam_mask), 0.0, 1.0);
+		combined_foam = mix(foam_sharp, foam_smooth, foam_smoothness);
+	}
 
 	// Depthtest
 	// We do two depth tests, one with the standard SCREEN_UV and one with the distorted 
@@ -196,7 +213,7 @@ void fragment() {
 	SPECULAR = 0.25; // Supposedly clear water has approximately a 0.25 specular value
 	ROUGHNESS = roughness;
 	NORMAL_MAP = vec3(water_norFBM, 0);
-	NORMAL_MAP_DEPTH = normal_scale;
+	NORMAL_MAP_DEPTH = normal_scale * (flow_calm_creek ? mix(0.32, 1.0, turbulence) : 1.0);
 
 	// Refraction - has to be done after normal is set
 	vec3 unpacted_normals = NORMAL_MAP * 2.0 - 1.0;

@@ -72,6 +72,9 @@ Godot .NET SDK 会自动编译工程目录下所有 `.cs`，无需手动修改 `
 `RiverManager.ShaderSettings` 管理河面材质：
 
 - `MatShaderType` 可选 `Water`（内置 `shaders/river.gdshader`）、`None`（空材质）或 `Custom`（自定义着色器）。
+- 缓流溪面可在内置 Water 资源中勾选 **Material → Flow → Calm Creek**，或调用 `river.ShaderSettings.Material.SetShaderParameter("flow_calm_creek", true)`。该选项默认关闭。开启后，纹理平铺频率和播放速度变为原值的 0.55 倍。平缓水面的法线强度变为原值的 0.32 倍，细波权重为 0.12。陡坡和流图泡沫掩膜会恢复局部扰动。关闭后恢复原设置。
+- `LodLod0Distance` 表示沿相机视轴的深度，单位为米。细波法线及其对泡沫的调制在最后 30% 的范围内淡出，默认从 35 米到 50 米。将 `foam_amount` 设为零可关闭泡沫。
+- 使用带图形设备的 Godot 运行 `powershell -ExecutionPolicy Bypass -File tools/run_example.ps1 -Scene example/water_detail_check.tscn -QuitAfter 120`。两种相机投影下的 GPU 回归通过后会输出 `WATERWAYS_DETAIL_PASS`。
 - 内置着色器的参数按前缀自动分组到检查器：`albedo_`、`emission_`、`transparency_`、`normal_`、`flow_`、`foam_`、`custom_`。
 - 参数名包含 `curve` 时在检查器中显示为缓动曲线；名称包含 `color` 的 `mat4` 参数显示为渐变。
 - 自定义着色器遵循相同的前缀规则即可自动出现在对应分组中。

@@ -72,6 +72,9 @@ Enable `Local Mode` or press `T` to apply constraints along the river node's loc
 `RiverManager.ShaderSettings` controls the river surface material:
 
 - `MatShaderType` can be `Water` (built-in `shaders/river.gdshader`), `None` (empty material), or `Custom` (custom shader).
+- For a slow stream, enable **Material → Flow → Calm Creek** on a Water resource or call `river.ShaderSettings.Material.SetShaderParameter("flow_calm_creek", true)`. It starts disabled. The preset multiplies UV tiling and playback speed by 0.55. In quiet areas it scales normal strength by 0.32 and uses a 0.12 detail weight. Steep slopes and flow-map foam masks restore local turbulence. Switching it off restores the original settings.
+- `LodLod0Distance` is depth along the camera axis, in metres. The second normal layer and its foam modulation fade over the last 30% of this range (35–50 m by default). Set `foam_amount` to zero to disable foam.
+- Run `powershell -ExecutionPolicy Bypass -File tools/run_example.ps1 -Scene example/water_detail_check.tscn -QuitAfter 120` with a rendering device. The GPU test prints `WATERWAYS_DETAIL_PASS` after checking both camera projections.
 - Built-in shader parameters are grouped automatically in the inspector by prefix: `albedo_`, `emission_`, `transparency_`, `normal_`, `flow_`, `foam_`, and `custom_`.
 - Parameters whose names contain `curve` are shown as easing curves; `mat4` parameters whose names contain `color` are shown as gradients.
 - A custom shader can follow the same prefix rules to appear in the matching inspector groups.
