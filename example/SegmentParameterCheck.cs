@@ -41,8 +41,8 @@ public partial class SegmentParameterCheck : Node
         Vector3 targetBendPoint = bend.Sample(0, 0.37f);
         float uBend = RiverCurveHelper.FindClosestParameterOnSegment(bend, 0, targetBendPoint, out float minSqBend);
         float recoveredPointOffset = bend.Sample(0, uBend).DistanceTo(targetBendPoint);
-        Check(System.MathF.Abs(uBend - 0.37f) < 0.008f && minSqBend < 0.01f && recoveredPointOffset < 0.005f,
-            $"Curved segment point at known u=0.37 recovers u={uBend:F6} (within 0.008) and recomputed point near target ({recoveredPointOffset:F6})");
+        Check(System.MathF.Abs(uBend - 0.37f) < 0.001f && minSqBend < 0.001f && recoveredPointOffset < 0.001f,
+            $"Curved segment point at known u=0.37 recovers u={uBend:F6} (within 0.001, golden-section precision) and recomputed point near target ({recoveredPointOffset:F6})");
 
         // Off-curve probe point (moved perpendicular off min point) still yields a point on curve and minSq consistent with curve.Sample(u).
         Vector3 offTarget = targetBendPoint + new Vector3(0, 2.5f, -1.0f);
@@ -69,8 +69,11 @@ public partial class SegmentParameterCheck : Node
         nanHandleCurve.AddPoint(new Vector3(0, 0, 0), Vector3.Zero, new Vector3(2, 0, 2));
         nanHandleCurve.AddPoint(new Vector3(10, 0, 0), new Vector3(0, 0, -2), new Vector3(2, 0, 2));
         nanHandleCurve.AddPoint(new Vector3(float.NaN, 0, 0), Vector3.Zero, Vector3.Zero);
-        float uNanCurve = RiverCurveHelper.FindClosestParameterOnSegment(nanHandleCurve, 0, new Vector3(11.0f, 0, 0), out float minSqNanCurve);
-        Check(!float.IsNaN(minSqNanCurve) && !float.IsNaN(uNanCurve), $"Curve with NaN control point does not return NaN results (u={uNanCurve}, minSq={minSqNanCurve})");
+        float uNanCurveSeg0 = RiverCurveHelper.FindClosestParameterOnSegment(nanHandleCurve, 0, new Vector3(5.0f, 0, 1.0f), out float minSqNanSeg0);
+        Check(float.IsFinite(uNanCurveSeg0) && float.IsFinite(minSqNanSeg0), $"Segment 0 (finite endpoints/handles) remains unaffected by NaN on later point P2 (u={uNanCurveSeg0}, minSq={minSqNanSeg0})");
+        float uNanCurveSeg1 = RiverCurveHelper.FindClosestParameterOnSegment(nanHandleCurve, 1, new Vector3(11.0f, 0, 0), out float minSqNanSeg1);
+        Check(uNanCurveSeg1 == 0.0f && float.IsPositiveInfinity(minSqNanSeg1),
+            $"Segment 1 (P1->P2 contains NaN control point) has all non-finite samples filtered and returns u=0 with minSqDist=+Infinity (got u={uNanCurveSeg1}, minSq={minSqNanSeg1})");
 
         GD.Print($"SEGMENT_PARAMETER_COUNTS totalChecks={_totalChecks} fail={_failures}");
         bool ok = _failures == 0;

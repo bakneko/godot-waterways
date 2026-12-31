@@ -161,23 +161,23 @@
       <h3>新增检查 1：<code>GeometryRefactorCheck</code>（跨版本兼容、无新 internal API 依赖，可同时跑新/旧主分支）</h3>
       <p>故意只调用在 <code>origin/main</code> 与重构分支上都有的<strong>公开接口</strong>（<code>GenerateCurvePlaneMesh</code>、<code>GetClosestPosition</code> 和 <code>RiverManager</code> 现有属性），故同一份 <code>.cs</code> 文件可在两个分支都原样编译运行。运行时自带容器双计数器 <code>_preserveTotal/_preserveFails</code> 与 <code>_guardTotal/_guardFails</code>，自报精确分类：</p>
       <ul>
-        <li><strong>[PRESERVE] 保持性用例 = 6 条</strong>：3 组正常网格位级数组哈希 + 顶点数与捕获值对比、4 个曲面/开口查询点的 <code>segment</code> 与 F6 精确坐标字符串与基线捕获值对比（3 次 -> 共 6 次）。</li>
-        <li><strong>[GUARD] 新防御护栏 = 12 条</strong>（精确对应单点不允许非有限/除零/返空地面）：
+        <li><strong>[PRESERVE] 保持性用例 = 6 条</strong>：3 组正常网格缓冲区指纹哈希 + 顶点数与捕获值对比、<b>3</b> 个曲线最近点查询样本的 <code>segment</code> 与 F6 精确坐标字符串与基线捕获值对比（3 次 -> 共 6 次）。</li>
+        <li><strong>[GUARD] 新防御护栏 = 14 条</strong>（跨模型评审前 12 条 + 评审后补 2 条精确正/负断言）（精确对应单点不允许非有限/除零/返空地面）：
           <ol>
             <li><code>stepWidthDivs=0</code>：产生 1 个有效表面 + 全部顶点/法线/UV/UV2/tangent 浮点有限 + UV 的 u 在 [0,1]（共 3 条）。</li>
             <li>全细分参数 0（<code>0,0,0</code>）：同样表面正常、坐标全有限、UV 正常（共 3 条）。</li>
             <li><code>smoothness = NaN</code> 与 <code>+Infinity</code>：与 <code>smoothness=0.5f</code> 默认参照网格的每个顶点位置误差完全为 <code>0.000000</code>、所有缓冲有限（共 2 条；旧版在主分支上两条分别报偏差 <code>maxVertexDiff=2.800000</code> 并抛 <code>Offset is non-finite</code>）。</li>
             <li>直接对 <code>RiverManager.ShapeStepLengthDivs</code> / <code>ShapeStepWidthDivs</code> 脚本赋 0 后触发 deferred 重(mesh)：产生的河流水面仍为 1 面且数组全有限（共 2 条；证明不走 setter 就能通过入口归一保护整条 RiverManager 生产链路）。</li>
-            <li>曲线带 NaN 顶点时同步查询 <code>GetClosestPosition</code>（不入树生成网格以免二次打引擎错，同步取完立刻 Free）：所有返回满足 (<code>segment == -1</code> 等价于 <code>bakedPoint == null</code>）、section ∈ 合法区间、没有一个返回点的坐标是 NaN/Inf（共 2 条；旧主分支实测所有这些查询返回 (-1, (NaN, 0, 10)) 全部挂在这两条断言上）。</li>
+            <li>曲线带 NaN 顶点时同步查询 <code>GetClosestPosition</code>：随机屏幕坐标返回满足 (<code>segment == -1</code> 等价于 <code>bakedPoint == null</code>)、<code>segment ∈ [0, PointCount-2]</code>（开曲线段数按 <code>PointCount - 1</code>）、坐标无 NaN/Inf（共 2 条）；<b>评审后新增 2 条精确断言</b>：在有限段 0 中点 <code>(5,0,0)</code> 上方投影查询必须精确命中 <code>segment == 0</code> 且命中点距目标 &lt; 0.2m（证明不会粗暴地一律返回空）；传入非有限相机点（NaN/Inf）必须返回 <code>(-1, null)</code>（共 14 条 GUARD）。</li>
           </ol>
         </li>
       </ul>
 
       <h3>新增检查 2：<code>SegmentParameterCheck</code>（针对新增 <code>internal</code> helper 的单位级精确检查，在重构分支编译执行）</h3>
-      <p>直接以强类型 C# 调用新的 <code>internal static FindClosestParameterOnSegment</code>，自报运行时计数为 <strong>9</strong> 次 <code>Check</code>（<code>SEGMENT_PARAMETER_COUNTS totalChecks=9 fail=0</code>）：</p>
+      <p>直接以强类型 C# 调用新的 <code>internal static FindClosestParameterOnSegment</code>，自报运行时计数为 <strong>10</strong> 次 <code>Check</code>（<code>SEGMENT_PARAMETER_COUNTS totalChecks=10 fail=0</code>）：</p>
       <ul>
         <li>端点起点精确值检验（u 接近 <code>0</code> / minSq 近零）1 次、端点终点（u 接近 <code>1</code>）1 次、直线中点（u ≈ <code>0.5</code>）1 次，共 3 次。</li>
-        <li>非对称手柄的三次弯曲段中已知参数 <code>u = 0.37</code> 生成曲线点，反求参数在 <code>0.008</code> 内回收到 0.37，且反代 <code>Sample(u)</code> 两点距离 &lt; 0.005（1 次）。</li>
+        <li>非对称手柄的三次弯曲段中已知参数 <code>u = 0.37</code> 生成曲线点，反求参数在 <code>0.001</code> 内回收到 0.37，且反代 <code>Sample(u)</code> 两点距离 &lt; 0.001（1 次）。</li>
         <li>离线外目标点：返回的 <code>u</code> 落在 [0,1] 内，反代回曲线所得的点的距离平方与报告的 <code>minSqDist</code> 自洽一致（1 次）。</li>
         <li>测试非有限目标点输入（NaN 向量、+Inf 向量、-Inf 向量）：纯函数不抛异常、不返回 NaN，安全返回 <code>u = 0.0</code> 且 <code>minSqDist = +Infinity</code>（for 循环内 3 次断言）。</li>
         <li>含 NaN 控制点曲线的 Sample 段测试：返回结果不含 NaN（1 次）。</li>
@@ -191,15 +191,15 @@
             <td><strong>未修改的 <code>origin/main</code> (dfa7392)</strong>（用 <code>git archive origin/main</code> 还原的纯真环境下原样放入新测试）</td>
             <td>0 warning / 0 error</td>
             <td><span class="bad">FAIL</span>（rc=1）</td>
-            <td><code>totalChecks=18 preserveTotal=6 preserveFails=0 guardTotal=12 guardFails=12</code></td>
-            <td><span class="ok">符合期望切片：</span>6 条保持性 P 用全部 PASS（哈希与点号在 main 上与捕获 100% 相同！），12 条新防御 GUARD 全数失败正好证明新防御断言能精确区分（是明确针对旧限制的失败，而不是无关的偶然原因）。</td>
+            <td><code>totalChecks=20 preserveTotal=6 preserveFails=0 guardTotal=14 guardFails=14</code>（最终 20 项版本在 <code>origin/main</code> 实测）</td>
+            <td><span class="ok">符合期望切片：</span>6 条 PRESERVE 在 <code>origin/main</code> 上全部 PASS（未被重构破坏行为），14 条 GUARD 在 <code>origin/main</code> 上全部失败（含新增的有限段精确命中断言与相机非有限射线断言：旧代码返回了含 NaN 的 bakedPoint），rc=1的失败，而不是无关的偶然原因）。</td>
           </tr>
           <tr>
             <td><strong>重构分支合并 main 后的最终代码</strong></td>
             <td><span class="ok">0 warning / 0 error</span></td>
             <td><span class="ok">PASS</span>（rc=0）</td>
-            <td><code>totalChecks=18 preserveTotal=6 preserveFails=0 guardTotal=12 guardFails=0</code></td>
-            <td><span class="ok">6/6 保持与 12/12 防御全过</span>，日志 <code>0</code> 条 ERROR。</td>
+            <td><code>totalChecks=20 preserveTotal=6 preserveFails=0 guardTotal=14 guardFails=0</code>（主会话在最终推送代码上独立宿主实测）</td>
+            <td><span class="ok">6/6 保持与 14/14 防御全过</span>，日志 <code>0</code> 条 ERROR。</td>
           </tr>
         </tbody>
       </table>
@@ -207,8 +207,8 @@
       <table>
         <thead><tr><th>新检查与既有 5 场景</th><th>在重构最终分支上的实测结果（全部 rc=0，日志 0 条 ^ERROR:）</th></tr></thead>
         <tbody>
-          <tr><td><code>geometry_refactor_check</code>（新增）</td><td><span class="ok">PASS</span>：18 项（6 PRESERVE + 12 GUARD）自报全过，<code>WATERWAYS_GEOMETRY_REFACTOR_PASS</code></td></tr>
-          <tr><td><code>segment_parameter_check</code>（新增）</td><td><span class="ok">PASS</span>：运行时自报 9 项全过，<code>SEGMENT_PARAMETER_COUNTS totalChecks=9 fail=0</code>，<code>WATERWAYS_SEGMENT_PARAMETER_PASS</code></td></tr>
+          <tr><td><code>geometry_refactor_check</code>（新增）</td><td><span class="ok">PASS</span>：20 项（6 PRESERVE + 14 GUARD）自报全过，<code>WATERWAYS_GEOMETRY_REFACTOR_PASS</code></td></tr>
+          <tr><td><code>segment_parameter_check</code>（新增）</td><td><span class="ok">PASS</span>：运行时自报 10 项全过，<code>SEGMENT_PARAMETER_COUNTS totalChecks=10 fail=0</code>，<code>WATERWAYS_SEGMENT_PARAMETER_PASS</code></td></tr>
           <tr><td><code>width_endpoint_check</code>（既有）</td><td><span class="ok">PASS</span>：9 项全过，<code>WATERWAYS_WIDTH_ENDPOINT_PASS (9 checks)</code></td></tr>
           <tr><td><code>closest_position_check</code>（既有）</td><td><span class="ok">PASS</span>：17 次全过，<code>Executed 17 Check() assertions with 0 failures</code> / <code>WATERWAYS_CLOSEST_POSITION_PASS (17 checks)</code>（验证抽函数后原曲线归属判定、U 形开口与两个 Codex 反例完全保持！）</td></tr>
           <tr><td><code>flow_direction_check</code>（既有）</td><td><span class="ok">PASS</span>：<code>WATERWAYS_FLOW_DIRECTION_PASS</code></td></tr>
@@ -241,11 +241,23 @@
       </div>
     </section>
 
-    <section>
+        <section>
+      <h2>跨模型评审（Codex gpt-6.3-astra）结论与最终测试加固</h2>
+      <p><b>质量结论：可合并（生产代码 0 阻塞项），按规则保持 OPEN 等用户确认。</b>Codex 逐行核对黄金分割 32 步粗采样与 15 次精修的系数、窗口、缩枝和函数值更新顺序，确认与合并前 main 逐值一致；外层选段仍为严格 <code>&lt;</code>（距离相同时取较早段号，行为不变）；<code>IsFinite</code> 护栏对有限输入零影响；<code>stepWidthDivs</code> 与非有限 <code>smoothness</code> 归一后所有下游顶点数、三角形索引、UV/UV2、切线一致；before/after PNG 为同一 Git blob（二进制一致）。</p>
+      <p><b>主会话落实 Codex 测试/文案建议（仅改测试与文档，不动 <code>util/</code> 生产代码）及独立实测</b>：</p>
+      <ul>
+        <li>测试修正：NaN 控制点单测改为同时验证「段 0（有限段）不受影响」与「段 1（含 NaN 控制点）返回 <code>u=0</code> 且 <code>minSqDist=+Infinity</code>」；异常曲线开放段上限改为 <code>PointCount - 1</code>；补「有限段 0 精确命中」与「非有限相机射线点返回 <code>(-1,null)</code>」共 2 条 GUARD；<code>AreNullOrLenZeroArrays</code> 加严检查 Vertex/Normal/UV/UV2 数量一致与 Tangent 长度 = 4×Vertex；弯曲段参数 <code>u</code> 容差由 0.008 收紧到 0.001。</li>
+        <li><b>最终自报实测计数</b>：<code>geometry_refactor_check</code> = <code>totalChecks=20 preserveTotal=6 preserveFails=0 guardTotal=14 guardFails=0</code>；<code>segment_parameter_check</code> = <code>totalChecks=10 fail=0</code>；连同既有 5 个场景共 <b>7 个检查场景在最终推送代码上全部 PASS（rc=0，日志 0 条 ERROR，构建 0 警告 0 错误）</b>。</li>
+        <li><b>双向负向对照</b>：同一份最终 20 项 <code>GeometryRefactorCheck</code> 在未重构 <code>origin/main</code>（<code>dfa7392</code>）实测 <code>guardFails=14</code>（6 个 PRESERVE 全 PASS、14 个 GUARD 全 FAIL、rc=1）；对 helper 做「同时去掉 SegmentSquaredDistance 与粗采样末尾两道 NaN 护栏」的变异测试时，<code>segment_parameter_check</code> 第 1 段断言立即 FAIL（返回 <code>u=0.031, minSq=NaN</code>，rc=1）。实测还发现 helper 内部存在双层独立 NaN 防护（仅去掉其中一层时另一层仍能兜住 <code>+Infinity</code>，说明防御冗余有效）。</li>
+        <li>文案准确性：「FNV 哈希」统一明确为<b>基于 FNV 常量左移混合浮点位模式的缓冲区指纹</b>（混入 Vertex/Normal/UV/UV2/Tangent 等向量与浮点数组，<b>不含索引数组</b>；位级基准在固定 Godot 4.8.stable.mono 宿主有效，跨引擎版本或跨平台 CI 建议改用容差断言）；「像素一致」限定为<b>指定场景的渲染输出一致</b>，不引申声称生成耗时完全一致；私有 helper 数量由旧 1 个窄包装替换为 1 个参数函数 + 2 个小辅助（公开 API 签名零变化）。</li>
+      </ul>
+    </section>
+
+<section>
       <h2>审查与合并建议（保持 OPEN 提醒）</h2>
       <div class="open-box">
         <p><strong>再次确认：本 PR 始终保持 OPEN，不自动合并（用户未确认前任何流程都不得合入或删除远端分支）。</strong></p>
-        <p><strong>合并建议步骤</strong>：1. 等待内部只读代码子代理评审无剩余阻塞项并先后过目像素 0、7 场景绿灯和护栏前挂分解；2. 经用户本人确认可合入后，以 <strong>squash merge</strong> 合并到 main（把分支中的修复前 merge commit 和 HTML 文档小 commit 平铺成一个干净原子提交）；3. 合并后远端分支是否删除由仓库所有者按提交习惯决定。其余背景文档更新（<code>CHANGELOG.md</code> 当前条目写在 [Unreleased] 下）若合并时主分支黑马新合入其它 PR，可在 squash 合并时核对条目完整性。</p>
+        <p><strong>合并建议步骤</strong>：1. 等待内部只读代码子代理评审无剩余阻塞项并先后过目像素 0、7 场景绿灯和护栏前挂分解；2. 经用户本人确认可合入后，以 <strong>squash merge</strong> 合并到 main（把分支中的修复前 merge commit 和 HTML 文档小 commit 平铺成一个干净原子提交）；3. 合并后按仓库维护约定<b>保留远端分支不删除</b>（确保 PR 内嵌截图与 HTML 链接长期不失效）。其余背景文档更新（<code>CHANGELOG.md</code> 当前条目写在 [Unreleased] 下）若合并时主分支黑马新合入其它 PR，可在 squash 合并时核对条目完整性。</p>
       </div>
     </section>
 
@@ -257,7 +269,7 @@
           <ul>
             <li>URL：https://docs.godotengine.org/en/stable/classes/class_surfacetool.html 与 https://docs.godotengine.org/en/stable/tutorials/3d/procedural_geometry/surfacetool.html</li>
             <li>项目名：Godot Engine 官方文档（Context7 library ID：<code>/websites/godotengine_en_stable</code>，本轮通过 <code>context7.query-docs</code> 实际查询）</li>
-            <li>许可证：Godot 引擎源码 MIT；官方文档文本 <strong>CC BY 3.0</strong>（Creative Commons Attribution 3.0 Unported）。</li>
+            <li>许可证：<code>classes/class_*.rst</code> 类参考为 <strong>MIT</strong>（源自引擎 XML 注释），一般教程文档（如 <code>tutorials/...</code>）文本为 <strong>CC BY 3.0</strong>（知识共享署名 3.0，Creative Commons Attribution 3.0 Unported，非 SA），引擎源码 MIT（依据 godot-docs README License 节）。</li>
             <li>证明事实：官方要求条文“<code>generate_tangents()</code> Requires that each vertex already has UVs and normals set”，且 <code>set_uv</code> 是给 next vertex 设置 UV，所以确保 UV 有限且不除零（<code>stepWidthDivs ≥ 1</code>）是配合 Godot 原生 API 的前置条件。</li>
           </ul>
         </li>
@@ -265,7 +277,7 @@
           <ul>
             <li>URL：https://docs.godotengine.org/en/stable/classes/class_curve3d.html 、 https://docs.godotengine.org/en/stable/classes/class_geometry3d.html</li>
             <li>项目名与 Context7 来源：Godot Engine（Context7 library ID <code>/websites/godotengine_en_stable</code>）</li>
-            <li>许可证：<strong>CC BY 3.0</strong>（引用官方说明）/ 引擎代码 MIT。</li>
+            <li>许可证：<code>classes/</code> 类参考 <strong>MIT</strong>（引用官方类文档说明）/ 引擎代码 MIT。</li>
             <li>证明事实：<code>sample(idx, t)</code> 在顶点 idx 与 idx+1 之间按参数 t（0..1）插值；<code>Geometry3D.get_closest_points_between_segments</code> 返回数组第 0 个元素是属于第一线段 (p1,p2) 上的最近点。我们的内部纯函数使用 <code>curve.Sample</code> 计算原生三次曲线点坐标。</li>
           </ul>
         </li>

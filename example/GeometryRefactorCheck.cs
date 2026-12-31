@@ -172,11 +172,23 @@ public partial class GeometryRefactorCheck : Node
     private static bool AreNullOrLenZeroArrays(Godot.Collections.Array arrays)
     {
         Variant v3 = arrays[(int)Mesh.ArrayType.Vertex];
+        Variant nm = arrays[(int)Mesh.ArrayType.Normal];
         Variant uv = arrays[(int)Mesh.ArrayType.TexUV];
         Variant uv2 = arrays[(int)Mesh.ArrayType.TexUV2];
-        if (v3.VariantType != Variant.Type.PackedVector3Array || uv.VariantType != Variant.Type.PackedVector2Array || uv2.VariantType != Variant.Type.PackedVector2Array) return true;
+        Variant tg = arrays[(int)Mesh.ArrayType.Tangent];
+        if (v3.VariantType != Variant.Type.PackedVector3Array || nm.VariantType != Variant.Type.PackedVector3Array ||
+            uv.VariantType != Variant.Type.PackedVector2Array || uv2.VariantType != Variant.Type.PackedVector2Array ||
+            tg.VariantType != Variant.Type.PackedFloat32Array) return true;
         Vector3[] vs = (Vector3[])v3;
-        return vs == null || vs.Length == 0;
+        if (vs == null || vs.Length == 0) return true;
+        Vector3[] ns = (Vector3[])nm;
+        Vector2[] uvs = (Vector2[])uv;
+        Vector2[] uv2s = (Vector2[])uv2;
+        float[] ts = (float[])tg;
+        return ns == null || ns.Length != vs.Length ||
+               uvs == null || uvs.Length != vs.Length ||
+               uv2s == null || uv2s.Length != vs.Length ||
+               ts == null || ts.Length != vs.Length * 4;
     }
 
     private static float MaxVertexDifference(Mesh a, Mesh b)
@@ -305,7 +317,7 @@ public partial class GeometryRefactorCheck : Node
         propRiver.QueueFree();
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
 
-        // Non-finite query point/camera defense is tested in units against internal helper; here test non-finite baked point segments:
+        // Non-finite baked segments must be skipped while finite segments remain queryable; also test non-finite camera ray input.
         var nanCurve = new Curve3D { BakeInterval = 0.25f };
         nanCurve.AddPoint(new Vector3(0, 0, 0));
         nanCurve.AddPoint(new Vector3(10, 0, 0));
@@ -317,7 +329,7 @@ public partial class GeometryRefactorCheck : Node
         nanRiver.Curve = nanCurve;
         bool allCouplingValid = true;
         bool allPointsFiniteOrNull = true;
-        int segmentAllowedCount = nanCurve.PointCount;
+        int segmentAllowedCount = nanCurve.Closed ? nanCurve.PointCount : nanCurve.PointCount - 1;
         for (int i = 0; i < 12; i++)
         {
             Vector2 screenPt = new Vector2(320f + i * 53f, 240f + (i % 3) * 85f);
@@ -329,8 +341,24 @@ public partial class GeometryRefactorCheck : Node
             if (sg != -1 && (sg < 0 || sg >= segmentAllowedCount)) allCouplingValid = false;
             if (hasPoint && !IsFinite(r.Item2.Value)) allPointsFiniteOrNull = false;
         }
+
+        // Explicit valid hit on finite segment 0 (midpoint (5,0,0)) — proves function does not blindly return (-1,null) on mixed NaN curves.
+        cam.Position = new Vector3(5f, 60f, 0f);
+        cam.LookAt(new Vector3(5f, 0f, 0f), Vector3.Forward);
+        Vector2 seg0ScreenPt = cam.UnprojectPosition(new Vector3(5f, 0f, 0f));
+        var seg0Hit = RiverCurveHelper.GetClosestPosition(nanRiver, cam, seg0ScreenPt);
+        CheckGuard(seg0Hit.Item1 == 0 && seg0Hit.Item2.HasValue && seg0Hit.Item2.Value.DistanceTo(new Vector3(5f, 0f, 0f)) < 0.2f,
+            $"NaN on distant segment still allows valid segment 0 hit (got seg={seg0Hit.Item1}, bp={seg0Hit.Item2})");
+
+        // Non-finite camera ray input (NaN cameraPoint produces non-finite rayDir without mutating camera transform).
+        var badRayHit = RiverCurveHelper.GetClosestPosition(nanRiver, cam, new Vector2(float.NaN, float.PositiveInfinity));
+        CheckGuard(badRayHit.Item1 == -1 && badRayHit.Item2 == null,
+            $"Non-finite camera ray point returns (-1, null) safely (got seg={badRayHit.Item1}, bp={badRayHit.Item2})");
+
+        cam.Position = new Vector3(0, 60, 0);
+        cam.LookAt(Vector3.Zero, Vector3.Forward);
         nanRiver.Free();
-        CheckGuard(allCouplingValid, "NaN-baked curve queries return (-1,null) or valid segment with non-null point (no NaN coupling breaks)");
+        CheckGuard(allCouplingValid, "NaN-baked curve queries return (-1,null) or valid segment within open-curve [0, PointCount-2] with non-null point");
         CheckGuard(allPointsFiniteOrNull, "NaN-baked curve queries never propagate non-finite bakedPoint vectors");
     }
 }
