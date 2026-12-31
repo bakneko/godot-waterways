@@ -61,16 +61,18 @@ public partial class WidthEndpointCheck : Node
         return count >= StepWidthDivs ? (maxAlong - minAlong) * 0.5f : float.NaN;
     }
 
-    private static int ComputeTotalRings(Curve3D curve, IList<float> widths)
+    private static int ComputeTotalRings(Curve3D curve, IList<float> widths, int stepLengthDivs)
     {
-        float sum = 0;
+        var average = 0.0f;
+        var sum = 0.0;
         foreach (var w in widths)
         {
             sum += w;
         }
 
-        var steps = (int)Mathf.Max(1.0f, Mathf.Round(curve.GetBakedLength() / (sum / widths.Count)));
-        return steps * StepLengthDivs;
+        average = (float)(sum / widths.Count);
+        var steps = (int)Mathf.Max(1.0f, Mathf.Round((float)(curve.GetBakedLength() / average)));
+        return steps * stepLengthDivs;
     }
 
     private async Task<RiverManager> CreateRiver(string name, Curve3D curve, float[] widths)
@@ -111,6 +113,21 @@ public partial class WidthEndpointCheck : Node
 
     public override async void _Ready()
     {
+        try
+        {
+            await RunChecks();
+        }
+        catch (System.Exception ex)
+        {
+            GD.PrintErr($"WidthEndpointCheck exception: {ex}");
+            _failures++;
+            GD.Print($"WATERWAYS_WIDTH_ENDPOINT_FAIL: {_failures}");
+            GetTree().Quit(1);
+        }
+    }
+
+    private async Task RunChecks()
+    {
         // 1. Straight river tapering from half-width 1 to half-width 6 over 20m.
         var straight = new Curve3D { BakeInterval = 0.05f };
         // Handles of length L/3 make Bezier parameter t proportional to arc length on a straight segment,
@@ -120,7 +137,7 @@ public partial class WidthEndpointCheck : Node
         var straightRiver = await CreateRiver("StraightRiver", straight, [1.0f, 6.0f]);
         var straightMesh = GetMesh(straightRiver);
 
-        var totalRings = ComputeTotalRings(straight, new[] { 1.0f, 6.0f });
+        var totalRings = ComputeTotalRings(straight, new[] { 1.0f, 6.0f }, StepLengthDivs);
         var startHalfWidth = MeasureRingHalfWidth(straightMesh, straight, 0, totalRings);
         var endHalfWidth = MeasureRingHalfWidth(straightMesh, straight, totalRings, totalRings);
         Check(Mathf.Abs(startHalfWidth - 1.0f) < 0.01f, $"Tapered river start half-width matches PointWidths[0]=1 (got {startHalfWidth:F4})");
@@ -144,7 +161,7 @@ public partial class WidthEndpointCheck : Node
         var multiRiver = await CreateRiver("MultiRiver", multi, widths);
         var multiMesh = GetMesh(multiRiver);
 
-        var multiRings = ComputeTotalRings(multi, widths);
+        var multiRings = ComputeTotalRings(multi, widths, StepLengthDivs);
         var multiStart = MeasureRingHalfWidth(multiMesh, multi, 0, multiRings);
         var multiEnd = MeasureRingHalfWidth(multiMesh, multi, multiRings, multiRings);
         Check(Mathf.Abs(multiStart - 0.5f) < 0.01f, $"Multi-segment river start half-width matches PointWidths[0]=0.5 (got {multiStart:F4})");
@@ -175,7 +192,7 @@ public partial class WidthEndpointCheck : Node
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         var coarseMesh = GetMesh(coarseRiver);
         // length 30, avg half-width 5 -> steps = round(30/5) = 6 rings of coarse mesh
-        var coarseRings = (int)Mathf.Round(coarse.GetBakedLength() / 5.0f);
+        var coarseRings = ComputeTotalRings(coarse, new[] { 0.5f, 9.5f }, 1);
         var coarseEnd = MeasureRingHalfWidth(coarseMesh, coarse, coarseRings, coarseRings);
         Check(Mathf.Abs(coarseEnd - 9.5f) < 0.01f, $"Coarse subdivision (ShapeStepLengthDivs=1) end half-width matches PointWidths[1]=9.5 (got {coarseEnd:F4})");
 
