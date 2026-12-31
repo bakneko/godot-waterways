@@ -174,6 +174,35 @@ public partial class ClosestPositionCheck : Node
             $"Curve-vs-chord bowed point (5,0,1.25) belongs to curve segment 2, not nearest chord segment 0 (got segment={arcSegment})");
         Check(arcBaked.HasValue && arcBaked.Value.DistanceTo(expectedLocalHit) < 0.05f,
             $"Curve-vs-chord query returns baked curve point near (5,0,1.25) (got {(arcBaked.HasValue ? arcBaked.Value.ToString() : "null")})");
+
+        // 6. Control point spatially overlapping an earlier segment (all handles zero -> piecewise linear segments):
+        //    P3 = (5,0,0) lies at the midpoint of segment P0->P1 yet is on topology segment index 3's start.
+        //    Any method that maps a control point back by spatial GetClosestOffset(controlPointPos) gets offset 5.0 for P3
+        //    instead of ~31.18, scrambling controlOffsets to [0, 10, 20, 5, ~41.18]. Clicking midpoint (7.5, 0, 5)
+        //    of segment 2 (P2->P3) must return segment == 2 (Add inserts at segment + 1 = 3).
+        var polyCurve = new Curve3D { BakeInterval = 0.05f };
+        polyCurve.AddPoint(new Vector3(0, 0, 0));
+        polyCurve.AddPoint(new Vector3(10, 0, 0));
+        polyCurve.AddPoint(new Vector3(10, 0, 10));
+        polyCurve.AddPoint(new Vector3(5, 0, 0));
+        polyCurve.AddPoint(new Vector3(5, 0, -10));
+        // Handles stay Vector3.Zero for piecewise-linear topology.
+
+        var polyRiver = CreateRiver("OverlappingControlPointRiver", new Vector3(30, 0, 40), polyCurve);
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
+        var misleadingOffset = polyCurve.GetClosestOffset(polyCurve.GetPointPosition(3));
+        var targetLocalPoly = new Vector3(7.5f, 0, 5.0f);
+        SetCameraAbove(targetLocalPoly, polyRiver, new Vector3(0, 45, 0));
+        var polyScreen = _camera.UnprojectPosition(polyRiver.ToGlobal(targetLocalPoly));
+        var (polySegment, polyBaked) = RiverCurveHelper.GetClosestPosition(polyRiver, _camera, polyScreen);
+        GD.Print($"  topology-overlap Codex counterexample: spatial GetClosestOffset(P3)={misleadingOffset:F3} (topology offset should be ~31.18), returned segment={polySegment}, bakedPoint={polyBaked}");
+
+        Check(polySegment == 2,
+            $"Codex overlapping control point example returns exact curve segment 2 for (7.5,0,5) (got segment={polySegment})");
+        Check(polyBaked.HasValue && polyBaked.Value.DistanceTo(targetLocalPoly) < 0.05f,
+            $"Codex overlapping control point example baked point stays within 0.05 of (7.5,0,5) (got {(polyBaked.HasValue ? polyBaked.Value.ToString() : "null")})");
     }
 
     private void SetCameraAbove(Vector3 localTarget, RiverManager targetRiver, Vector3 worldOffset)
