@@ -50,7 +50,7 @@
       <h2>问题</h2>
       <p>编辑器河道插件在 Add / Remove 模式下用 <code>RiverCurveHelper.GetClosestPosition()</code> 判断鼠标点击是否落在某段河道上（<code>WaterwaysPlugin.cs:217</code>）。对于非闭环河道，把光标点在远离河身的空白区域时，只要该位置恰好位于「终点直连起点」的假想直线上，查询也会返回命中。</p>
       <ul>
-        <li>后果 1（Remove 模式）：点击远离河道的空白水域也会删除真实控制点。<code>WaterwaysPlugin.cs:239</code> 执行 <code>GetClosestPointTo(river, point)</code> 后调用 <code>CommitPointRemove</code>。实测 U 形河道（4 个控制点）在开口中央 <code>(0,0,-10)</code> 处点击，删除了起点控制点 0（节点数 4→3），左岸水面直接消失。</li>
+        <li>后果 1（Remove 模式）：点击远离河道的空白水域也会删除真实控制点。<code>WaterwaysPlugin.cs:244-250</code> 执行 <code>GetClosestPointTo(river, point)</code> 后调用 <code>CommitPointRemove</code>。实测 U 形河道（4 个控制点）在开口中央 <code>(0,0,-10)</code> 处点击，删除了起点控制点 0（节点数 4→3），左岸水面直接消失。</li>
         <li>后果 2（Add 模式）：当 <code>segment</code> 恰好落在某中间段而非末尾段时，会把新点插进与该弦无关的中间段（<code>AddPoint(point, ..., segment + 1)</code>），导致曲线出现横跨河道的尖刺。</li>
       </ul>
     </section>
@@ -69,7 +69,7 @@ for (var bakedPoint = 0; bakedPoint &lt; bakedCurvePoints.Length; bakedPoint++) 
     <section>
       <h2>修复</h2>
       <ul>
-        <li>控制点循环上限改为 <code>segmentCount = curve.Closed ? curve.PointCount : curve.PointCount - 1</code>；烘焙点循环上限改为 <code>bakedSegmentCount = curve.Closed ? bakedCurvePoints.Length : bakedCurvePoints.Length - 1</code>。非闭环曲线只遍历真实存在的 <code>count - 1</code> 条相邻线段，不再回绕；显式设置 <code>Curve.Closed = true</code> 的曲线保留闭环线段行为。</li>
+        <li>控制点循环上限改为 <code>segmentCount = curve.Closed ? curve.PointCount : curve.PointCount - 1</code>，相邻点直接取 <code>p + 1</code>；烘焙点循环段数统一为 <code>Mathf.Max(0, bakedCurvePoints.Length - 1)</code>，相邻点直接取 <code>bakedPoint + 1</code>（Godot <code>GetBakedPoints()</code> 在 <code>Closed=true</code> 时末尾已包含回到首点的点，因此真实烘焙段本来就是 <code>Length - 1</code> 段）。非闭环曲线只遍历 <code>count - 1</code> 条相邻线段，不再回绕；显式设置 <code>Curve.Closed = true</code> 的曲线保留原闭环线段行为。</li>
         <li>增加空值/点数守卫：<code>curve == null || curve.PointCount &lt; 2</code> 时直接返回 <code>(-1, null)</code>，避免 <code>PointCount == 0</code> 时取模除零异常。</li>
       </ul>
     </section>

@@ -74,7 +74,6 @@ public partial class ClosestPositionCheck : Node
 
         Check(phantomHits == 0, $"Zero phantom chord hits for {chordTargets.Length} open-mouth queries (got {phantomHits})");
 
-        // 2. Points just outside the end caps along the phantom chord direction but near endpoints must not snap along phantom chord.
         // 3. Real curve segments still produce hits on the curve and valid segment indices in [0, PointCount - 2].
         var realTargets = new[]
         {

@@ -49,7 +49,7 @@ public static class RiverCurveHelper
         for (var p = 0; p < segmentCount; p++)
         {
             var p1 = curve.GetPointPosition(p);
-            var p2 = curve.GetPointPosition((p + 1) % curve.PointCount);
+            var p2 = curve.GetPointPosition(p + 1);
             var result = Geometry3D.GetClosestPointsBetweenSegments(p1, p2, g1, g2);
             var dist = result[0].DistanceTo(result[1]);
 
@@ -67,11 +67,12 @@ public static class RiverCurveHelper
         var bakedClosestDistance = 4096f;
         var bakedClosestPoint = (Vector3?) null;
 
-        var bakedSegmentCount = curve.Closed ? bakedCurvePoints.Length : bakedCurvePoints.Length - 1;
+        // GetBakedPoints() already includes the closing segment when Closed is true (last baked point equals first).
+        var bakedSegmentCount = Mathf.Max(0, bakedCurvePoints.Length - 1);
         for (var bakedPoint = 0; bakedPoint < bakedSegmentCount; bakedPoint++)
         {
             var p1 = bakedCurvePoints[bakedPoint];
-            var p2 = bakedCurvePoints[(bakedPoint + 1) % bakedCurvePoints.Length];
+            var p2 = bakedCurvePoints[bakedPoint + 1];
             var result = Geometry3D.GetClosestPointsBetweenSegments(p1, p2, g1, g2);
             var dist = result[0].DistanceTo(result[1]);
 
