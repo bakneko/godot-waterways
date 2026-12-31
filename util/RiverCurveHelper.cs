@@ -28,6 +28,11 @@ public static class RiverCurveHelper
     public static (int segment, Vector3? bakedPoint) GetClosestPosition(RiverManager river, Camera3D camera, Vector2 cameraPoint)
     {
         var curve = river.Curve;
+        if (curve == null || curve.PointCount < 2)
+        {
+            return (-1, null);
+        }
+
         var globalTransform = river.IsInsideTree() ? river.GlobalTransform : river.Transform;
         var globalInverse = globalTransform.AffineInverse();
 
@@ -39,7 +44,9 @@ public static class RiverCurveHelper
         var closestDistance = 4096f;
         var closestSegment = -1;
 
-        for (var p = 0; p < curve.PointCount; p++)
+        // Only closed curves connect the last point back to the first; open curves end at PointCount - 1.
+        var segmentCount = curve.Closed ? curve.PointCount : curve.PointCount - 1;
+        for (var p = 0; p < segmentCount; p++)
         {
             var p1 = curve.GetPointPosition(p);
             var p2 = curve.GetPointPosition((p + 1) % curve.PointCount);
@@ -60,7 +67,8 @@ public static class RiverCurveHelper
         var bakedClosestDistance = 4096f;
         var bakedClosestPoint = (Vector3?) null;
 
-        for (var bakedPoint = 0; bakedPoint < bakedCurvePoints.Length; bakedPoint++)
+        var bakedSegmentCount = curve.Closed ? bakedCurvePoints.Length : bakedCurvePoints.Length - 1;
+        for (var bakedPoint = 0; bakedPoint < bakedSegmentCount; bakedPoint++)
         {
             var p1 = bakedCurvePoints[bakedPoint];
             var p2 = bakedCurvePoints[(bakedPoint + 1) % bakedCurvePoints.Length];
