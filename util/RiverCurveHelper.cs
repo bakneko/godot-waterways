@@ -49,7 +49,8 @@ public static class RiverCurveHelper
         for (var p = 0; p < segmentCount; p++)
         {
             var p1 = curve.GetPointPosition(p);
-            var p2 = curve.GetPointPosition(p + 1);
+            // Modulo wraps p == PointCount - 1 back to 0 only when segmentCount == curve.PointCount (curve.Closed == true).
+            var p2 = curve.GetPointPosition((p + 1) % curve.PointCount);
             var result = Geometry3D.GetClosestPointsBetweenSegments(p1, p2, g1, g2);
             var dist = result[0].DistanceTo(result[1]);
 

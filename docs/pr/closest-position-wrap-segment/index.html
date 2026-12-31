@@ -69,7 +69,7 @@ for (var bakedPoint = 0; bakedPoint &lt; bakedCurvePoints.Length; bakedPoint++) 
     <section>
       <h2>修复</h2>
       <ul>
-        <li>控制点循环上限改为 <code>segmentCount = curve.Closed ? curve.PointCount : curve.PointCount - 1</code>，相邻点直接取 <code>p + 1</code>；烘焙点循环段数统一为 <code>Mathf.Max(0, bakedCurvePoints.Length - 1)</code>，相邻点直接取 <code>bakedPoint + 1</code>（Godot <code>GetBakedPoints()</code> 在 <code>Closed=true</code> 时末尾已包含回到首点的点，因此真实烘焙段本来就是 <code>Length - 1</code> 段）。非闭环曲线只遍历 <code>count - 1</code> 条相邻线段，不再回绕；显式设置 <code>Curve.Closed = true</code> 的曲线保留原闭环线段行为。</li>
+        <li>控制点循环上限为 <code>segmentCount = curve.Closed ? curve.PointCount : curve.PointCount - 1</code>，相邻点取 <code>(p + 1) % curve.PointCount</code>（开环最后一轮 <code>p == PointCount - 2</code> 取到 <code>PointCount - 1</code> 不回绕；仅在显式闭环 <code>curve.Closed == true</code> 的最后一轮 <code>p == PointCount - 1</code> 回绕到 <code>0</code>，不会向 <code>GetPointPosition(PointCount)</code> 越界）；烘焙点循环取真实相邻段 <code>bakedSegmentCount = Mathf.Max(0, bakedCurvePoints.Length - 1)</code>、<code>bakedPoint + 1</code>（<code>GetBakedPoints()</code> 在 <code>Closed=true</code> 时首尾烘焙点已重合，真实烘焙段恰为 <code>Length - 1</code> 段）。非闭环曲线只遍历 <code>PointCount - 1</code> 条真实相邻线段。若控制点闭环最后一轮错误使用 <code>p + 1</code> 而不取模会触发 <code>GetPointPosition(PointCount)</code> 越界返回局部原点 <code>(0,0,0)</code>，使闭合段错配成「末点→局部原点」。</li>
         <li>增加空值/点数守卫：<code>curve == null || curve.PointCount &lt; 2</code> 时直接返回 <code>(-1, null)</code>，避免 <code>PointCount == 0</code> 时取模除零异常。</li>
       </ul>
     </section>
@@ -99,12 +99,13 @@ godot --headless --path . res://addons/godot-waterways/example/smoke_test.tscn</
         <thead><tr><th>检查</th><th>修复前（origin/main 代码 + 同一测试脚本）</th><th>修复后（本分支）</th></tr></thead>
         <tbody>
           <tr><td><code>dotnet build</code></td><td>0 warning / 0 error</td><td><span class="ok">0 warning / 0 error</span></td></tr>
-          <tr><td><code>closest_position_check.tscn</code>（新增，9 项）</td><td><span class="bad">FAIL 5 项</span>（开口中央 4 个弦上点全部虚假命中），退出码 1</td><td><span class="ok">PASS 9/9</span>（WATERWAYS_CLOSEST_POSITION_PASS，含 Closed=true 闭环段仍正常命中），退出码 0</td></tr>
+          <tr><td><code>closest_position_check.tscn</code>（新增，12 项，含闭环精确索引断言）</td><td><span class="bad">FAIL 5 项</span>（开口中央 4 个弦上点全部虚假命中），退出码 1</td><td><span class="ok">PASS 12/12</span>（WATERWAYS_CLOSEST_POSITION_PASS，含 Closed=true 闭环段精确索引与实际受力位置的闭环断言），退出码 0</td></tr>
           <tr><td><code>flow_direction_check.tscn</code></td><td>PASS</td><td><span class="ok">PASS</span></td></tr>
           <tr><td><code>material_isolation_check.tscn</code></td><td>PASS</td><td><span class="ok">PASS</span></td></tr>
           <tr><td><code>smoke_test.tscn</code></td><td>PASS</td><td><span class="ok">PASS</span></td></tr>
         </tbody>
       </table>
+      <p>验收补充：在本分支早期整理提交中曾把控制点相邻索引写成 <code>p + 1</code>，当 <code>curve.Closed == true</code> 时最后一轮会调用 <code>Curve3D</code> 的 <code>GetPointPosition(PointCount)</code> 越界（Godot 报 <code>Index p_index ... is out of bounds</code> 并返回局部 <code>(0,0,0)</code>），把闭环控制多边形最后一条边错连到局部原点。严格闭环回归（非原点平移河道 <code>Position=(100,0,50)</code> + 3 控制点非零手柄弯曲闭合段中点外侧射线 + 精确断言 <code>segment == PointCount - 1</code>）在旧清理提交上失败 1 项（返回错的段索引 1 而非 2）且日志恰好 2 条越界 ERROR；恢复取模后 12/12 PASS，四个检查场景日志中 ERROR 行数与越界行数均为 0。</p>
     </section>
     <section>
       <h2>参考调研 / References</h2>

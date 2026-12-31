@@ -105,14 +105,63 @@ public partial class ClosestPositionCheck : Node
         Check(maxRealOffset < 0.1f, $"Closest positions on real curve segments lie on the curve (max offset {maxRealOffset:F4}m)");
 
 
-        // 4. When Curve3D.Closed is explicitly true, the closing segment is part of the curve and remains findable.
+        // 4. When Curve3D.Closed is explicitly true, the closing segment is part of the curve and remains findable
+        //    under its exact closing segment index (curve.PointCount - 1).
         river.Curve.Closed = true;
         river.Curve.BakeInterval = 0.05f;
         _ = river.Curve.GetBakedPoints();
         var closedScreen = camera.UnprojectPosition(new Vector3(0, 0, -10));
         var (closedSegment, closedBaked) = RiverCurveHelper.GetClosestPosition(river, camera, closedScreen);
-        Check(closedSegment != -1 && closedBaked.HasValue && closedBaked.Value.DistanceTo(new Vector3(0, 0, -10)) < 0.1f,
-            $"Explicitly closed curve (Closed=true) still hits its closing segment (segment={closedSegment}, bakedPoint={closedBaked})");
+        Check(closedSegment == river.Curve.PointCount - 1 && closedBaked.HasValue && closedBaked.Value.DistanceTo(new Vector3(0, 0, -10)) < 0.1f,
+            $"Explicitly closed U-curve hits closing segment at exact index {river.Curve.PointCount - 1} (segment={closedSegment}, bakedPoint={closedBaked})");
+
+        // 5. Closed 3-point curve on a non-origin river with a curved closing segment (non-degenerate in/out handles).
+        //    An out-of-range GetPointPosition(PointCount) returns local Vector3.Zero and turns the control-polygon closing
+        //    chord (P2 -> P0) into a bogus diagonal (P2 -> origin) far from the closing curve, corrupting closestSegment.
+        var closedCurve = new Curve3D
+        {
+            BakeInterval = 0.05f,
+            Closed = true
+        };
+        // AddPoint(position, in, out): point 0 has non-zero in handle pulling the closing curve sideways toward -X.
+        closedCurve.AddPoint(new Vector3(40, 0, -4), new Vector3(-8, 0, -2), new Vector3(0, 0, 6));
+        closedCurve.AddPoint(new Vector3(62, 0, 14), new Vector3(0, 0, -7), new Vector3(0, 0, 7));
+        closedCurve.AddPoint(new Vector3(28, 0, 22), new Vector3(-8, 0, 5), new Vector3(9, 0, -4));
+        closedCurve.Closed = true;
+
+        var closedRiver = new RiverManager
+        {
+            Name = "ClosedBentRiver",
+            Position = new Vector3(100, 0, 50),
+            Curve = closedCurve,
+            PointWidths = new Godot.Collections.Array<float> { 1.5f, 1.5f, 1.5f }
+        };
+        AddChild(closedRiver);
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
+        var offsetP2 = closedCurve.GetClosestOffset(closedCurve.GetPointPosition(closedCurve.PointCount - 1));
+        var midOffset = (offsetP2 + closedCurve.GetBakedLength()) * 0.5f;
+        var midLocal = closedCurve.SampleBaked(midOffset);
+        var camTargetLocal = midLocal;
+        var camAboveLocal = midLocal + new Vector3(0, 50, 2);
+
+        // Shoot camera ray from above/outside the closing curve segment straight through its mid-point:
+        // if p2 wraps onto local origin (0,0,0), the bogus long segment never matches the real closing segment.
+        camera.Position = closedRiver.ToGlobal(camAboveLocal);
+        camera.LookAt(closedRiver.ToGlobal(camTargetLocal), Vector3.Forward);
+
+        var bentScreen = camera.UnprojectPosition(closedRiver.ToGlobal(camTargetLocal));
+        var (bentSegment, bentBaked) = RiverCurveHelper.GetClosestPosition(closedRiver, camera, bentScreen);
+        var expectedClosedSegment = closedCurve.PointCount - 1;
+
+        GD.Print($"  closed curve info: PointCount={closedCurve.PointCount}, BakedLen={closedCurve.GetBakedPoints().Length}, midLocal={midLocal}");
+        GD.Print($"  closed query: segment={bentSegment} (expected {expectedClosedSegment}), bakedPoint={bentBaked} (expected near {midLocal})");
+
+        Check(bentSegment == expectedClosedSegment,
+            $"Non-origin closed 3-point curve closing segment query returns exact segment index {expectedClosedSegment} (got {bentSegment})");
+        Check(bentBaked.HasValue && bentBaked.Value.DistanceTo(midLocal) < 0.1f && bentBaked.Value.DistanceTo(Vector3.Zero) > 10.0f,
+            $"Closed 3-point curve closing segment query returns point on closing segment, not along bogus origin chord (got {(bentBaked.HasValue ? bentBaked.Value.ToString() : "null")}, expected {midLocal})");
 
         GD.Print(_failures == 0 ? "WATERWAYS_CLOSEST_POSITION_PASS" : $"WATERWAYS_CLOSEST_POSITION_FAIL: {_failures}");
         GetTree().Quit(_failures == 0 ? 0 : 1);
