@@ -23,16 +23,19 @@ public static class MeshGeneratorHelper
     {
         var riverWidthValues = new List<float>();
 
-        for (var step = 0; step < (steps * stepLengthDivs) + 1; step++)
+        // Sample widths at the exact same curve offsets as the vertex rings (0 .. totalRings inclusive),
+        // so the first and last rings use PointWidths[0] and PointWidths[last] exactly.
+        var totalRings = steps * stepLengthDivs;
+        for (var step = 0; step <= totalRings; step++)
         {
-            var targetPos = curve.SampleBaked(step / (float)((steps * stepLengthDivs) + 1) * curve.GetBakedLength());
+            var targetPos = curve.SampleBaked(step / (float)totalRings * curve.GetBakedLength());
             var closestDist = 4096.0f;
             var closestInterpolate = -1f;
             var closestPoint = -1;
 
             for (var cPoint = 0; cPoint < curve.PointCount - 1; cPoint++)
             {
-                for (var innerStep = 0; innerStep < 100; innerStep++)
+                for (var innerStep = 0; innerStep <= 100; innerStep++)
                 {
                     var interpolate = innerStep / 100.0f;
                     var pos = curve.Sample(cPoint, interpolate);
