@@ -12,6 +12,9 @@ namespace Bakneko.Waterways;
 /// </summary>
 public partial class GeometryRefactorCheck : Node
 {
+    // 1 mm absorbs camera project/unproject round-trip drift in stretched viewports.
+    private const float CurvePinTolerance = 1e-3f;
+
     private int _totalChecks;
     private int _preserveTotal;
     private int _preserveFails;
@@ -106,18 +109,42 @@ public partial class GeometryRefactorCheck : Node
         unchecked { return ((hash ^ ((ulong)bits << 32)) * 1099511628211UL); }
     }
 
-    private void CheckCurvePin(RiverManager river, Camera3D cam, Vector3 localQuery, int expectedSegment, string expectedBp, string label)
+    private void CheckCurvePin(RiverManager river, Camera3D cam, Vector3 localQuery, int expectedSegment, Vector3? expectedBp, string label)
     {
         Vector3 world = river.ToGlobal(localQuery);
         Vector2 screen = cam.UnprojectPosition(world);
         var r = RiverCurveHelper.GetClosestPosition(river, cam, screen);
-        string bpText = "NULL";
-        if (r.Item2.HasValue)
+
+        string expectedText = expectedBp.HasValue ? FormatCurvePin(expectedBp.Value) : "NULL";
+        string gotText = r.Item2.HasValue ? FormatCurvePin(r.Item2.Value) : "NULL";
+        string errorText;
+        bool pointMatches;
+        if (expectedBp.HasValue)
         {
-            Vector3 lv = r.Item2.Value;
-            bpText = lv.X.ToString("F6", CultureInfo.InvariantCulture) + "," + lv.Y.ToString("F6", CultureInfo.InvariantCulture) + "," + lv.Z.ToString("F6", CultureInfo.InvariantCulture);
+            if (r.Item2.HasValue)
+            {
+                float error = r.Item2.Value.DistanceTo(expectedBp.Value);
+                pointMatches = error <= CurvePinTolerance;
+                errorText = error.ToString("F6", CultureInfo.InvariantCulture) + "m";
+            }
+            else
+            {
+                pointMatches = false;
+                errorText = "missing point";
+            }
         }
-        CheckPreserve(r.Item1 == expectedSegment && bpText == expectedBp, $"{label} (expected seg={expectedSegment} bp={expectedBp}, got seg={r.Item1} bp={bpText})");
+        else
+        {
+            pointMatches = !r.Item2.HasValue;
+            errorText = r.Item2.HasValue ? "unexpected point" : "n/a";
+        }
+
+        CheckPreserve(r.Item1 == expectedSegment && pointMatches, $"{label} (expected seg={expectedSegment} bp={expectedText}, got seg={r.Item1} bp={gotText}, error={errorText}, tolerance={CurvePinTolerance.ToString("G", CultureInfo.InvariantCulture)}m)");
+    }
+
+    private static string FormatCurvePin(Vector3 point)
+    {
+        return point.X.ToString("F6", CultureInfo.InvariantCulture) + "," + point.Y.ToString("F6", CultureInfo.InvariantCulture) + "," + point.Z.ToString("F6", CultureInfo.InvariantCulture);
     }
 
     private static Mesh BuildMesh(Curve3D curve, int steps, int lengthDivs, int widthDivs, float smooth)
@@ -272,9 +299,9 @@ public partial class GeometryRefactorCheck : Node
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
 
-        CheckCurvePin(openRiver, cam, new Vector3(-10, 0, -4), 0, "-10.000000,0.000000,-4.000000", "Open curve q1 closest point cached pins");
-        CheckCurvePin(openRiver, cam, new Vector3(0, 0, 10), 1, "0.000000,0.000000,10.000000", "Open curve q2 closest point cached pins");
-        CheckCurvePin(openRiver, cam, new Vector3(0, 0, -18), -1, "NULL", "Open mouth outside curve retains (-1, null)");
+        CheckCurvePin(openRiver, cam, new Vector3(-10, 0, -4), 0, new Vector3(-10, 0, -4), "Open curve q1 closest point cached pins");
+        CheckCurvePin(openRiver, cam, new Vector3(0, 0, 10), 1, new Vector3(0, 0, 10), "Open curve q2 closest point cached pins");
+        CheckCurvePin(openRiver, cam, new Vector3(0, 0, -18), -1, null, "Open mouth outside curve retains (-1, null)");
         openRiver.QueueFree();
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
 
