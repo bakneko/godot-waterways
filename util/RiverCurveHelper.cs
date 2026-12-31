@@ -27,8 +27,8 @@ public static class RiverCurveHelper
 
     public static (int segment, Vector3? bakedPoint) GetClosestPosition(RiverManager river, Camera3D camera, Vector2 cameraPoint)
     {
-        var curve = river.Curve;
-        if (curve == null || curve.PointCount < 2)
+        var curve = river?.Curve;
+        if (curve == null || curve.PointCount < 2 || camera == null)
         {
             return (-1, null);
         }
@@ -40,6 +40,10 @@ public static class RiverCurveHelper
         var rayDir = camera.ProjectRayNormal(cameraPoint);
         var g1 = globalInverse * rayFrom;
         var g2 = globalInverse * (rayFrom + (rayDir * 4096));
+        if (!IsFiniteVector(g1) || !IsFiniteVector(g2))
+        {
+            return (-1, null);
+        }
 
         // Find the closest point on the baked curve polyline (within 0.1 local units of the camera ray).
         var bakedCurvePoints = curve.GetBakedPoints();
@@ -53,10 +57,19 @@ public static class RiverCurveHelper
         {
             var p1 = bakedCurvePoints[bakedPoint];
             var p2 = bakedCurvePoints[bakedPoint + 1];
-            var result = Geometry3D.GetClosestPointsBetweenSegments(p1, p2, g1, g2);
-            var dist = result[0].DistanceTo(result[1]);
+            if (!IsFiniteVector(p1) || !IsFiniteVector(p2))
+            {
+                continue;
+            }
 
-            if (dist >= 0.1f || dist >= bakedClosestDistance)
+            var result = Geometry3D.GetClosestPointsBetweenSegments(p1, p2, g1, g2);
+            if (result.Length < 2 || !IsFiniteVector(result[0]) || !IsFiniteVector(result[1]))
+            {
+                continue;
+            }
+
+            var dist = result[0].DistanceTo(result[1]);
+            if (!float.IsFinite(dist) || dist >= 0.1f || dist >= bakedClosestDistance)
             {
                 continue;
             }
@@ -65,23 +78,21 @@ public static class RiverCurveHelper
             bakedClosestPoint = result[0];
         }
 
-        if (bakedClosestPoint == null)
+        if (bakedClosestPoint == null || !IsFiniteVector(bakedClosestPoint.Value))
         {
             return (-1, null);
         }
 
-        // Match bakedClosestPoint directly against curve.Sample(segment, u) of each Bezier segment, using
-        // coarse sampling then golden-section refinement. This needs no spatial GetClosestOffset(controlPoint)
-        // lookup (which is non-monotonic when a later control point overlaps an earlier curve segment) and no
-        // straight chord approximation (which mismatches bowed Bezier arcs). Only closed curves include the
-        // wrap segment curve.Sample(PointCount - 1, u); Curve3D.Sample handles closed wrap safely.
+        // Find the curve segment belonging to bakedClosestPoint by matching each segment's own Bezier arc via
+        // FindClosestParameterOnSegment (coarse 32 + golden-section 15). Avoids spatial GetClosestOffset order
+        // changes and straight-chord mismatch. Only closed curves include the wrap segment.
         var segmentCount = curve.Closed ? curve.PointCount : curve.PointCount - 1;
         var closestSegment = -1;
         var closestSquaredDistance = float.MaxValue;
 
         for (var segment = 0; segment < segmentCount; segment++)
         {
-            var squaredDistance = MinimumSquaredDistanceToPoint(curve, segment, bakedClosestPoint.Value);
+            FindClosestParameterOnSegment(curve, segment, bakedClosestPoint.Value, out var squaredDistance);
 
             // Strict < keeps the earlier segment on exact ties (e.g. a point exactly on a shared control point).
             if (squaredDistance < closestSquaredDistance)
@@ -91,12 +102,23 @@ public static class RiverCurveHelper
             }
         }
 
-        return (closestSegment, bakedClosestPoint);
+        return closestSegment < 0 ? (-1, null) : (closestSegment, bakedClosestPoint);
     }
 
-    private static float MinimumSquaredDistanceToPoint(Curve3D curve, int segment, Vector3 point)
+    /// <summary>
+    /// Internal pure helper: closest parameter u in [0, 1] on Bezier curve segment (curve.Sample(segment, u))
+    /// to point using 32 coarse intervals plus 15 golden-section refinements; writes minimum squared distance.
+    /// Returns minSqDist = +Infinity with u = 0 when none of the evaluated samples is finite.
+    /// </summary>
+    internal static float FindClosestParameterOnSegment(Curve3D curve, int segment, Vector3 point, out float minSqDist)
     {
         const int coarseSteps = 32;
+        minSqDist = float.PositiveInfinity;
+        if (curve == null || curve.PointCount < 2 || !IsFiniteVector(point))
+        {
+            return 0.0f;
+        }
+
         var bestCoarseIndex = 0;
         var bestSquaredDistance = SegmentSquaredDistance(curve, segment, 0.0f, point);
 
@@ -111,12 +133,16 @@ public static class RiverCurveHelper
             }
         }
 
+        if (!float.IsFinite(bestSquaredDistance))
+        {
+            return 0.0f;
+        }
+
         // Bracket around the coarse minimum (unimodal interval for normal Bezier segments).
         var lo = Mathf.Max(0.0f, (bestCoarseIndex - 1) / (float)coarseSteps);
         var hi = Mathf.Min(1.0f, (bestCoarseIndex + 1) / (float)coarseSteps);
 
-        // Golden-section branch refinement: 15 iterations narrow the bracket by (3 - sqrt(5))^15 factor,
-        // reducing u uncertainty below 3e-5 (sub-0.05mm for typical river segments).
+        // Golden-section refinement (15 iterations keep minimum squared distance identical to coarse+golden min).
         const float goldenRatioInv = 0.6180339887f;
         var x1 = hi - (hi - lo) * goldenRatioInv;
         var x2 = lo + (hi - lo) * goldenRatioInv;
@@ -143,12 +169,31 @@ public static class RiverCurveHelper
             }
         }
 
-        return Mathf.Min(bestSquaredDistance, Mathf.Min(f1, f2));
+        // Keep minSqDist arithmetic identical to previous MinimumSquaredDistanceToPoint return for caller selection.
+        minSqDist = Mathf.Min(bestSquaredDistance, Mathf.Min(f1, f2));
+        if (bestSquaredDistance <= Mathf.Min(f1, f2))
+        {
+            return bestCoarseIndex / (float)coarseSteps;
+        }
+
+        return f1 <= f2 ? x1 : x2;
     }
 
     private static float SegmentSquaredDistance(Curve3D curve, int segment, float u, Vector3 point)
     {
-        return curve.Sample(segment, u).DistanceSquaredTo(point);
+        var sample = curve.Sample(segment, u);
+        if (!IsFiniteVector(sample) || !float.IsFinite(u))
+        {
+            return float.PositiveInfinity;
+        }
+
+        var squaredDistance = sample.DistanceSquaredTo(point);
+        return float.IsFinite(squaredDistance) ? squaredDistance : float.PositiveInfinity;
+    }
+
+    private static bool IsFiniteVector(Vector3 v)
+    {
+        return float.IsFinite(v.X) && float.IsFinite(v.Y) && float.IsFinite(v.Z);
     }
 
     public static Vector3? GetNewPoint(RiverManager river, Camera3D camera, Vector2 cameraPoint, ConstraintType constraint, bool isLocalEditing)
