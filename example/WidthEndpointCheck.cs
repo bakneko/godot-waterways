@@ -16,9 +16,11 @@ public partial class WidthEndpointCheck : Node
     private const int StepWidthDivs = 6;
 
     private int _failures;
+    private int _totalChecks;
 
     private void Check(bool condition, string message)
     {
+        _totalChecks++;
         GD.Print((condition ? "PASS: " : "FAIL: ") + message);
         if (!condition)
         {
@@ -75,6 +77,31 @@ public partial class WidthEndpointCheck : Node
         return steps * stepLengthDivs;
     }
 
+    private static bool IsAllFinite(Mesh mesh)
+    {
+        if (mesh == null || mesh.GetSurfaceCount() == 0)
+        {
+            return false;
+        }
+
+        var arrays = mesh.SurfaceGetArrays(0);
+        var vertices = (Vector3[])arrays[(int)Mesh.ArrayType.Vertex];
+        if (vertices == null || vertices.Length == 0)
+        {
+            return false;
+        }
+
+        foreach (var v in vertices)
+        {
+            if (!float.IsFinite(v.X) || !float.IsFinite(v.Y) || !float.IsFinite(v.Z))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     private async Task<RiverManager> CreateRiver(string name, Curve3D curve, float[] widths)
     {
         var river = new RiverManager { Name = name };
@@ -121,7 +148,7 @@ public partial class WidthEndpointCheck : Node
         {
             GD.PrintErr($"WidthEndpointCheck exception: {ex}");
             _failures++;
-            GD.Print($"WATERWAYS_WIDTH_ENDPOINT_FAIL: {_failures}");
+            GD.Print($"WATERWAYS_WIDTH_ENDPOINT_FAIL: {_failures} (checks run {_totalChecks}, aborted after exception)");
             GetTree().Quit(1);
         }
     }
@@ -196,7 +223,21 @@ public partial class WidthEndpointCheck : Node
         var coarseEnd = MeasureRingHalfWidth(coarseMesh, coarse, coarseRings, coarseRings);
         Check(Mathf.Abs(coarseEnd - 9.5f) < 0.01f, $"Coarse subdivision (ShapeStepLengthDivs=1) end half-width matches PointWidths[1]=9.5 (got {coarseEnd:F4})");
 
-        GD.Print(_failures == 0 ? "WATERWAYS_WIDTH_ENDPOINT_PASS" : $"WATERWAYS_WIDTH_ENDPOINT_FAIL: {_failures}");
+
+        // 4. Defensive inputs: non-positive steps or stepLengthDivs must not produce 0/0 (NaN) positions or widths.
+        foreach (var (caseSteps, caseDivs) in new[] { (0, 3), (4, 0) })
+        {
+            var safeMesh = MeshGeneratorHelper.GenerateCurvePlaneMesh(straight, caseSteps, caseDivs, StepWidthDivs, 0.5f, new[] { 1.0f, 6.0f });
+            var finiteOk = IsAllFinite(safeMesh);
+            var clampedDivs = Mathf.Max(1, caseDivs);
+            var clampedTotalRings = Mathf.Max(1, caseSteps) * clampedDivs;
+            var startW = finiteOk ? MeasureRingHalfWidth(safeMesh, straight, 0, clampedTotalRings) : float.NaN;
+            var endW = finiteOk ? MeasureRingHalfWidth(safeMesh, straight, clampedTotalRings, clampedTotalRings) : float.NaN;
+            Check(finiteOk && Mathf.Abs(startW - 1.0f) < 0.01f && Mathf.Abs(endW - 6.0f) < 0.01f,
+                $"Non-positive subdivisions (steps={caseSteps}, stepLengthDivs={caseDivs}) produce finite ring widths without NaN (start={startW:F4}, end={endW:F4})");
+        }
+        GD.Print($"Executed {_totalChecks} Check() assertions with {_failures} failures.");
+        GD.Print(_failures == 0 ? $"WATERWAYS_WIDTH_ENDPOINT_PASS ({_totalChecks} checks)" : $"WATERWAYS_WIDTH_ENDPOINT_FAIL: {_failures} (checks run {_totalChecks})");
         GetTree().Quit(_failures == 0 ? 0 : 1);
     }
 }

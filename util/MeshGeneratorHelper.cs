@@ -25,7 +25,7 @@ public static class MeshGeneratorHelper
 
         // Sample widths at the exact same curve offsets as the vertex rings (0 .. totalRings inclusive),
         // so the first and last rings use PointWidths[0] and PointWidths[last] exactly.
-        var totalRings = steps * stepLengthDivs;
+        var totalRings = Mathf.Max(1, steps * stepLengthDivs);
         for (var step = 0; step <= totalRings; step++)
         {
             var targetPos = curve.SampleBaked(step / (float)totalRings * curve.GetBakedLength());
@@ -62,6 +62,10 @@ public static class MeshGeneratorHelper
 
     public static Mesh GenerateCurvePlaneMesh(Curve3D curve, int steps, int stepLengthDivs, int stepWidthDivs, float smoothness, IList<float> riverWidths)
     {
+        // Clamp non-positive subdivisions so ring fractions never divide by 0 (NaN positions/widths).
+        steps = Mathf.Max(1, steps);
+        stepLengthDivs = Mathf.Max(1, stepLengthDivs);
+
         var surface = new SurfaceTool();
         surface.Begin(Mesh.PrimitiveType.Triangles);
 
