@@ -141,11 +141,12 @@ godot --headless --path . res://addons/godot-waterways/example/smoke_test.tscn</
       <p>只借鉴相关算法思想与几何定义，本修复为本仓库独立编写，<strong>未复制任何第三方代码或素材</strong>；故主仓库 <code>LICENSE</code> 同样无需改动、未改动。</p>
       <ul>
         <li><a href="https://docs.godotengine.org/en/stable/classes/class_curve3d.html">Curve3D — Godot Engine 官方文档</a>（项目：Godot Engine；许可：代码 MIT / 文档 CC BY 3.0）：
-          <code>sample(idx, t)</code> 在 <code>t ∈ [0, 1]</code> 对第 idx 段做三次贝塞尔插值（闭环下官方自动首尾相连）；<code>closed</code> 属性仅在 true 时允许首尾相连。
+          <code>sample(idx, t)</code> 在顶点 idx 与 idx + 1 之间按参数 t（0~1）插值（官方文档标明 t=0 对应首顶点、t=1 对应末顶点；本轮 context7 查询核实；闭环曲线第 PointCount-1 段远处两端中点实测落在闭合曲线段上）（闭环下官方自动首尾相连）；<code>closed</code> 属性仅在 true 时允许首尾相连。
           我们的 <code>segmentCount</code> 在闭环时取 <code>PointCount</code> 正对官方这一语义。</li>
         <li>黄金分割搜索（golden-section search / Fibonacci search）一般几何数值优化概念：针对单峰区间内最小值用黄金比例缩小区间，无需导数的通用最优化方法（概念性公开算法，无特定版权代码来源，这里独立用值类型实现并做开方消除与无闭包优化）。</li>
         <li><a href="https://github.com/Leaflet/Leaflet/blob/main/src/layer/vector/Polyline.js">Polyline.js（closestLayerPoint）— Leaflet</a>（项目：Leaflet/Leaflet；许可：BSD-2-Clause）：按开/闭区分最近线段遍历范围，展示非闭环折线不生成尾连接首段。</li>
         <li><a href="https://docs.rs/cavalier_contours/0.9.0/cavalier_contours/polyline/trait.PlineSource.html">PlineSource 文档 — cavalier_contours</a>（项目：jbuckmccready/cavalier_contours；许可：MIT OR Apache-2.0）：定义 open polyline “no segment between last and first vertex”。</li>
+        <li><a href="https://docs.godotengine.org/en/stable/classes/class_geometry3d.html">Geometry3D.get_closest_points_between_segments — Godot Engine 官方文档</a>（项目：Godot Engine；许可：代码 MIT / 文档 CC BY 3.0，本轮经 context7 查询官方 stable 文档核实）：官方原文说明 “Given the two 3D segments (p1, p2) and (q1, q2) ... Returns ... this point on (p1, p2) as well the accompanying point on (q1, q2)”，确认本算法把曲线烘焙段作为第 1 段时 result[0] 就是曲线段上的最近点，配置返回曲线命中点语义完全吻合。</li>
       </ul>
     </section>
   </div>
