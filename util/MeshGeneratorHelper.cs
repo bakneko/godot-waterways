@@ -62,9 +62,15 @@ public static class MeshGeneratorHelper
 
     public static Mesh GenerateCurvePlaneMesh(Curve3D curve, int steps, int stepLengthDivs, int stepWidthDivs, float smoothness, IList<float> riverWidths)
     {
-        // Clamp non-positive subdivisions so ring fractions never divide by 0 (NaN positions/widths).
+        // Normalize subdivision parameters once at the public entry so positions, triangle indices, UV and UV2
+        // divisors stay consistent. Non-finite smoothness falls back to default 0.5f (BaseMeshGenerator default).
         steps = Mathf.Max(1, steps);
         stepLengthDivs = Mathf.Max(1, stepLengthDivs);
+        stepWidthDivs = Mathf.Max(1, stepWidthDivs);
+        if (!float.IsFinite(smoothness))
+        {
+            smoothness = 0.5f;
+        }
 
         var surface = new SurfaceTool();
         surface.Begin(Mesh.PrimitiveType.Triangles);

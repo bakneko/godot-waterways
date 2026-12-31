@@ -28,6 +28,8 @@ Godot .NET SDK 会自动编译工程目录下所有 `.cs`，无需手动修改 `
 1. 在 3D 场景中新建 `RiverManager` 节点。
 2. 在检查器中编辑 `Curve`（贝塞尔曲线）与 `PointWidths`（每个控制点对应的半宽，默认 `[1, 1]`）。
 3. 调整 `ShapeStepLengthDivs`、`ShapeStepWidthDivs` 与 `ShapeSmoothness` 控制网格细分和转角平滑度。
+
+> 直接脚本 / 代码赋参的入口不变量说明：上方 Inspector 滑块范围不变，但当通过脚本直接给 `ShapeStepLengthDivs` / `ShapeStepWidthDivs`（或是传入内部网格函数）赋 `<= 0` 的非正细分值时，网格生成入口处统一将其规范到至少 `1`，保证 UV、UV2 计算不除零；传入非有限 `ShapeSmoothness`（如 `NaN` 或无穷大）时计算阶段回退到默认值 `0.5`。合法有效输入生成的网格结果与原实现完全一致。
 4. 选中 `RiverManager` 后使用 3D 视口上方的 River 工具条：
    - 选择模式：拖动中心点、贝塞尔控制点和宽度手柄；
    - 添加模式：在曲线上或端点附近点击添加控制点；

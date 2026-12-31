@@ -28,6 +28,8 @@ Open **Project → Project Settings → Plugins** and enable **Godot Waterways**
 1. Add a `RiverManager` node to your 3D scene.
 2. In the inspector, edit `Curve` (a Bezier `Curve3D`) and `PointWidths` (half-width per control point, default `[1, 1]`).
 3. Tune `ShapeStepLengthDivs`, `ShapeStepWidthDivs`, and `ShapeSmoothness` for mesh subdivision and corner smoothing.
+
+> Input invariant note on direct script/API calls: the Inspector ranges above remain unchanged, but for values assigned directly from scripts code (`steps` / `stepLengthDivs` / `stepWidthDivs <= 0`), the mesh generator entry normalizes them to at least `1` so UV/UV2 dimensions never divide by zero; non-finite `ShapeSmoothness` (such as `NaN` or infinity) falls back to default `0.5` during generation. Valid positive inputs are generated identically to before.
 4. With the `RiverManager` selected, use the River toolbar above the 3D viewport:
    - Select mode: drag center points, Bezier handles, and width handles;
    - Add mode: click on the curve or near an endpoint to add a point;
