@@ -225,6 +225,12 @@ public partial class WaterwaysPlugin : EditorPlugin
 
             case RiverEditMode.Add when !mouseEvent.Pressed:
             {
+                // Guard against degenerate curves (e.g. pointCount < 2): GetNewPoint reads PointCount - 1.
+                if (RiverManager.Curve == null || RiverManager.Curve.PointCount < 2)
+                {
+                    return 0;
+                }
+
                 var newPoint = point;
 
                 if (segment == -1)

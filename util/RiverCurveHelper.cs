@@ -41,29 +41,10 @@ public static class RiverCurveHelper
         var g1 = globalInverse * rayFrom;
         var g2 = globalInverse * (rayFrom + (rayDir * 4096));
 
-        var closestDistance = 4096f;
-        var closestSegment = -1;
-
-        // Only closed curves connect the last point back to the first; open curves end at PointCount - 1.
+        // Segment count: open curves have PointCount - 1 segments; closed curves include the wrap segment.
         var segmentCount = curve.Closed ? curve.PointCount : curve.PointCount - 1;
-        for (var p = 0; p < segmentCount; p++)
-        {
-            var p1 = curve.GetPointPosition(p);
-            // Modulo wraps p == PointCount - 1 back to 0 only when segmentCount == curve.PointCount (curve.Closed == true).
-            var p2 = curve.GetPointPosition((p + 1) % curve.PointCount);
-            var result = Geometry3D.GetClosestPointsBetweenSegments(p1, p2, g1, g2);
-            var dist = result[0].DistanceTo(result[1]);
 
-            if (dist >= closestDistance)
-            {
-                continue;
-            }
-
-            closestDistance = dist;
-            closestSegment = p;
-        }
-
-        // Iterate through baked points to find the closest position on the curved path
+        // Find the closest point on the baked curve polyline (within 0.1 local units of the camera ray).
         var bakedCurvePoints = curve.GetBakedPoints();
         var bakedClosestDistance = 4096f;
         var bakedClosestPoint = (Vector3?) null;
@@ -87,10 +68,31 @@ public static class RiverCurveHelper
         }
 
         // In case we were close enough to a line segment to find a segment,
-        // but not close enough to the curved line
+        // but not close enough to the curved line.
         if (bakedClosestPoint == null)
         {
-            closestSegment = -1;
+            return (-1, null);
+        }
+
+        // Map the baked curve hit's arc-length offset along the curve back to the curve segment that owns it.
+        // Searching straight control chords independently can pick a different segment whenever a Bezier
+        // segment bows away from its chord (e.g. the point's closest control chord segment != curve segment).
+        var hitOffset = curve.GetClosestOffset(bakedClosestPoint.Value);
+        var controlOffsets = new float[curve.PointCount];
+        for (var p = 1; p < curve.PointCount; p++)
+        {
+            controlOffsets[p] = curve.GetClosestOffset(curve.GetPointPosition(p));
+        }
+
+        var closestSegment = segmentCount - 1;
+        for (var p = 0; p < segmentCount; p++)
+        {
+            var nextOffset = p < curve.PointCount - 1 ? controlOffsets[p + 1] : curve.GetBakedLength();
+            if (hitOffset <= nextOffset)
+            {
+                closestSegment = p;
+                break;
+            }
         }
 
         return (closestSegment, bakedClosestPoint);
